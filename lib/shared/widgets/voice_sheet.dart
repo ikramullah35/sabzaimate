@@ -30,6 +30,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
   String _partial = '';
   String _final = '';
   VoiceIntent? _intent;
+  String _errorMsg = '';
   late final AnimationController _pulse;
 
   @override
@@ -48,21 +49,43 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
   }
 
   Future<void> _startListening() async {
-    setState(() { _state = _VState.listening; _partial = ''; _final = ''; _intent = null; });
+    if (!mounted) return;
+    setState(() { _state = _VState.listening; _partial = ''; _final = ''; _intent = null; _errorMsg = ''; });
+
     final ok = await _voice.initialize();
     if (!mounted) return;
     if (!ok) {
-      setState(() => _state = _VState.error);
+      setState(() { _state = _VState.error; _errorMsg = 'مائیکروفون کی اجازت دیں\nGrant microphone permission'; });
       return;
     }
+
     await _voice.listen(
       onResult: (words, isFinal) {
         if (!mounted) return;
         if (!isFinal) {
           setState(() { _state = _VState.partial; _partial = words; });
         } else {
+          if (words.trim().isEmpty) {
+            if (mounted) setState(() { _state = _VState.error; _errorMsg = 'آواز نہیں سنائی دی\nNo speech detected'; });
+            return;
+          }
           setState(() { _state = _VState.processing; _final = words; });
           _process(words);
+        }
+      },
+      onStatus: (status) {
+        if (!mounted) return;
+        // STT done without a final result → show error
+        if ((status == 'done' || status == 'notListening') &&
+            (_state == _VState.listening || _state == _VState.partial)) {
+          if (_partial.isNotEmpty) {
+            // Treat accumulated partial text as final
+            final text = _partial;
+            setState(() { _state = _VState.processing; _final = text; });
+            _process(text);
+          } else {
+            setState(() { _state = _VState.error; _errorMsg = 'آواز نہیں سنائی دی\nNo speech detected — try again'; });
+          }
         }
       },
     );
@@ -133,22 +156,13 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
         return Transform.scale(
           scale: scale,
           child: Container(
-            width: 90,
-            height: 90,
+            width: 90, height: 90,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isListening
-                  ? AppColors.primary
-                  : (_state == _VState.error ? AppColors.error : const Color(0xFFEAF6EE)),
-              boxShadow: isListening
-                  ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 24, spreadRadius: 6)]
-                  : [],
+              color: isListening ? AppColors.primary : (_state == _VState.error ? AppColors.error : const Color(0xFFEAF6EE)),
+              boxShadow: isListening ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 24, spreadRadius: 6)] : [],
             ),
-            child: Icon(
-              _stateIcon(),
-              size: 40,
-              color: isListening ? Colors.white : (_state == _VState.error ? Colors.white : AppColors.primary),
-            ),
+            child: Icon(_stateIcon(), size: 40, color: isListening ? Colors.white : (_state == _VState.error ? Colors.white : AppColors.primary)),
           ),
         );
       },
@@ -171,26 +185,26 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     String sub;
     switch (_state) {
       case _VState.idle:
-        title = 'تیار ہے'; sub = 'مائیکروفون بٹن دبائیں';
+        title = 'تیار ہے | Ready'; sub = 'مائیکروفون بٹن دبائیں';
       case _VState.listening:
-        title = 'سن رہا ہوں...'; sub = 'اردو میں بولیں';
+        title = 'سن رہا ہوں | Listening...'; sub = 'اردو، رومن اردو یا انگریزی میں بولیں';
       case _VState.partial:
         title = _partial.isNotEmpty ? _partial : 'سن رہا ہوں...';
         sub = 'جاری رکھیں...';
       case _VState.processing:
-        title = 'سمجھ رہا ہوں...'; sub = '"$_final"';
+        title = 'سمجھ رہا ہوں | Processing...'; sub = '"$_final"';
       case _VState.result:
-        title = _intent?.isKnown == true ? 'سمجھ آ گیا' : 'سمجھ نہیں آیا';
+        title = _intent?.isKnown == true ? 'سمجھ آ گیا | Got it!' : 'سمجھ نہیں آیا | Not understood';
         sub = '"${_final.isNotEmpty ? _final : (_intent?.rawText ?? '')}"';
       case _VState.error:
-        title = 'مائیکروفون دستیاب نہیں'; sub = 'براہ کرم اجازت دیں';
+        title = 'مسئلہ | Error'; sub = _errorMsg.isNotEmpty ? _errorMsg : 'مائیکروفون دستیاب نہیں\nMicrophone unavailable';
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(children: [
-        Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF202B25)), textAlign: TextAlign.center),
+        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF202B25)), textAlign: TextAlign.center),
         const SizedBox(height: 6),
-        Text(sub, style: const TextStyle(fontSize: 14, color: Color(0xFF6B7A71)), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+        Text(sub, style: const TextStyle(fontSize: 13, color: Color(0xFF6B7A71)), textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis),
       ]),
     );
   }
@@ -213,13 +227,12 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
             Icon(intent.isKnown ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
                 color: intent.isKnown ? AppColors.primary : const Color(0xFFE07A2F), size: 18),
             const SizedBox(width: 8),
-            Text(intent.isKnown ? _actionLabel(intent.action) : 'ناقابل شناخت',
+            Text(intent.isKnown ? _actionLabel(intent.action) : 'ناقابل شناخت | Not recognised',
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14,
                     color: intent.isKnown ? AppColors.primaryDark : const Color(0xFFE07A2F))),
           ]),
           const SizedBox(height: 10),
-          Text(intent.displayText,
-              style: const TextStyle(fontSize: 15, height: 1.6, color: Color(0xFF202B25))),
+          Text(intent.displayText, style: const TextStyle(fontSize: 15, height: 1.6, color: Color(0xFF202B25))),
         ]),
       ),
     );
@@ -227,14 +240,14 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
 
   String _actionLabel(String action) {
     switch (action) {
-      case 'addSale': return '📦 فروخت';
-      case 'addUdhar': return '📋 ادھار';
-      case 'addPayment': return '💵 ادائیگی';
-      case 'addWaste': return '🗑️ ویسٹ';
-      case 'addExpense': return '💰 خرچہ';
-      case 'addCustomer': return '👤 کسٹمر';
-      case 'addPurchase': return '🛒 خرید';
-      default: return '❓ نامعلوم';
+      case 'addSale': return '📦 فروخت | Sale';
+      case 'addUdhar': return '📋 ادھار | Udhar';
+      case 'addPayment': return '💵 ادائیگی | Payment';
+      case 'addWaste': return '🗑️ ویسٹ | Waste';
+      case 'addExpense': return '💰 خرچہ | Expense';
+      case 'addCustomer': return '👤 کسٹمر | Customer';
+      case 'addPurchase': return '🛒 خرید | Purchase';
+      default: return '❓ نامعلوم | Unknown';
     }
   }
 
@@ -243,16 +256,12 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
-          Expanded(child: OutlinedButton.icon(
-            onPressed: _retry,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('دوبارہ'),
-          )),
+          Expanded(child: OutlinedButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh_rounded), label: const Text('دوبارہ | Retry'))),
           const SizedBox(width: 12),
           Expanded(flex: 2, child: FilledButton.icon(
             onPressed: _confirm,
             icon: const Icon(Icons.check_rounded),
-            label: const Text('تصدیق کریں'),
+            label: const Text('تصدیق | Confirm'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
           )),
         ]),
@@ -263,13 +272,9 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
-          Expanded(child: OutlinedButton(onPressed: _cancel, child: const Text('رد کریں'))),
+          Expanded(child: OutlinedButton(onPressed: _cancel, child: const Text('رد | Cancel'))),
           const SizedBox(width: 12),
-          Expanded(child: FilledButton.icon(
-            onPressed: _retry,
-            icon: const Icon(Icons.mic_rounded),
-            label: const Text('دوبارہ'),
-          )),
+          Expanded(child: FilledButton.icon(onPressed: _retry, icon: const Icon(Icons.mic_rounded), label: const Text('دوبارہ | Retry'))),
         ]),
       );
     }
@@ -277,30 +282,29 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     if (_state == _VState.error) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: FilledButton.icon(
-          onPressed: _cancel,
-          icon: const Icon(Icons.close_rounded),
-          label: const Text('بند کریں'),
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-        ),
+        child: Row(children: [
+          Expanded(child: OutlinedButton(onPressed: _cancel, child: const Text('بند | Close'))),
+          const SizedBox(width: 12),
+          Expanded(child: FilledButton.icon(
+            onPressed: () { _voice.reinitialize(); _retry(); },
+            icon: const Icon(Icons.mic_rounded),
+            label: const Text('دوبارہ | Retry'),
+          )),
+        ]),
       );
     }
 
     // Listening or processing
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: OutlinedButton.icon(
-        onPressed: _cancel,
-        icon: const Icon(Icons.stop_rounded),
-        label: const Text('روکیں'),
-      ),
+      child: OutlinedButton.icon(onPressed: _cancel, icon: const Icon(Icons.stop_rounded), label: const Text('روکیں | Stop')),
     );
   }
 }
 
-/// Compact mic icon button that opens [VoiceSheet] and returns a [VoiceIntent].
+/// Compact mic button that opens VoiceSheet and returns a VoiceIntent.
 class VoiceMicButton extends StatelessWidget {
-  const VoiceMicButton({super.key, required this.onIntent, this.tooltip = 'آواز سے کمانڈ'});
+  const VoiceMicButton({super.key, required this.onIntent, this.tooltip = 'آواز سے کمانڈ | Voice Command'});
   final void Function(VoiceIntent) onIntent;
   final String tooltip;
 
@@ -317,8 +321,7 @@ class VoiceMicButton extends StatelessWidget {
             if (intent != null && intent.isKnown) onIntent(intent);
           },
           customBorder: const CircleBorder(),
-          child: const SizedBox(width: 44, height: 44,
-              child: Icon(Icons.mic_rounded, color: AppColors.primary, size: 22)),
+          child: const SizedBox(width: 44, height: 44, child: Icon(Icons.mic_rounded, color: AppColors.primary, size: 22)),
         ),
       ),
     );

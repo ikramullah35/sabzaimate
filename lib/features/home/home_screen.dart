@@ -67,11 +67,11 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedIndex: _index,
         onDestinationSelected: _go,
         destinations: const <NavigationDestination>[
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'Khata'),
-          NavigationDestination(icon: Icon(Icons.people_outline_rounded), selectedIcon: Icon(Icons.people_rounded), label: 'People'),
-          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2_rounded), label: 'Stock'),
-          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart_rounded), label: 'Reports'),
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'ہوم | Home'),
+          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'کھاتہ | Khata'),
+          NavigationDestination(icon: Icon(Icons.people_outline_rounded), selectedIcon: Icon(Icons.people_rounded), label: 'لوگ | People'),
+          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2_rounded), label: 'سٹاک | Stock'),
+          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart_rounded), label: 'رپورٹ | Reports'),
         ],
       ),
     );
@@ -491,11 +491,11 @@ class _PeopleTabState extends State<PeopleTab> {
     return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('People', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+          Text('لوگ | People', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
           SizedBox(height: 4),
-          Text('Customers and their khata balances.', style: TextStyle(color: Color(0xFF6B7A71))),
+          Text('کسٹمر اور ان کا ادھار بیلنس', style: TextStyle(color: Color(0xFF6B7A71))),
         ])),
-        FilledButton.icon(onPressed: () => showAddCustomerDialog(context, store), icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('Add')),
+        FilledButton.icon(onPressed: () => showAddCustomerDialog(context, store), icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('شامل کریں')),
       ]),
       const SizedBox(height: 16),
       TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search by name or phone'), onChanged: (v) => setState(() => q = v)),
@@ -560,15 +560,15 @@ class _KhataTabState extends State<KhataTab> {
         children: [
           Row(children: [
             const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Khata', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+              Text('کھاتہ | Khata', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
               SizedBox(height: 4),
-              Text('Sales, udhar and payments history.', style: TextStyle(color: Color(0xFF6B7A71))),
+              Text('فروخت، ادھار اور ادائیگی کی تاریخ', style: TextStyle(color: Color(0xFF6B7A71))),
             ])),
-            FilledButton.icon(onPressed: () => showAddSaleDialog(context, store), icon: const Icon(Icons.add_rounded), label: const Text('Add Sale')),
+            FilledButton.icon(onPressed: () => showAddSaleDialog(context, store), icon: const Icon(Icons.add_rounded), label: const Text('فروخت شامل کریں')),
           ]),
           const SizedBox(height: 16),
           TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search entries...'),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'تلاش کریں... | Search entries'),
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 12),
@@ -686,11 +686,11 @@ class _StockScreenState extends State<StockScreen> {
         children: [
           Row(children: [
             const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Stock', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+              Text('سٹاک | Stock', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
               SizedBox(height: 4),
-              Text('Track your vegetable inventory.', style: TextStyle(color: Color(0xFF6B7A71))),
+              Text('سبزیوں کا ریکارڈ رکھیں', style: TextStyle(color: Color(0xFF6B7A71))),
             ])),
-            FilledButton.icon(onPressed: _addOrEdit, icon: const Icon(Icons.add_rounded), label: const Text('Add')),
+            FilledButton.icon(onPressed: _addOrEdit, icon: const Icon(Icons.add_rounded), label: const Text('شامل کریں')),
           ]),
           const SizedBox(height: 16),
           Expanded(
@@ -775,9 +775,9 @@ class CustomerDetailScreen extends StatelessWidget {
         ]))),
         const SizedBox(height: 14),
         Wrap(spacing: 10, runSpacing: 10, children: [
-          FilledButton.icon(onPressed: () => showAddSaleDialog(context, store, presetCustomerId: c.id), icon: const Icon(Icons.add), label: const Text('Add Sale')),
-          OutlinedButton.icon(onPressed: () => showReceivePaymentDialog(context, store, presetCustomerId: c.id), icon: const Icon(Icons.payments_outlined), label: const Text('Receive Payment')),
-          if (c.phone.isNotEmpty) OutlinedButton.icon(onPressed: () => _launchWhatsApp(context, c.name, c.phone, bal), icon: const Icon(Icons.message_outlined), label: const Text('WhatsApp')),
+          FilledButton.icon(onPressed: () => showAddSaleDialog(context, store, presetCustomerId: c.id), icon: const Icon(Icons.add), label: const Text('فروخت شامل کریں')),
+          OutlinedButton.icon(onPressed: () => showReceivePaymentDialog(context, store, presetCustomerId: c.id), icon: const Icon(Icons.payments_outlined), label: const Text('ادائیگی وصول کریں')),
+          if (c.phone.isNotEmpty) OutlinedButton.icon(onPressed: () => _launchWhatsApp(context, c.name, c.phone, bal), icon: const Icon(Icons.message_outlined), label: const Text('WhatsApp بھیجیں')),
         ]),
         const SizedBox(height: 18),
         Text('Khata History', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
@@ -820,9 +820,9 @@ class ReportsTab extends StatelessWidget {
     final double totalPurchases = store.purchases.fold(0.0, (s, p) => s + p.totalAmount);
     final double netProfit = store.totalSales - totalPurchases - store.totalExpenses - totalWaste;
     return ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 20), children: [
-      const Text('Reports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+      const Text('رپورٹ | Reports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
       const SizedBox(height: 4),
-      const Text('Quick summary of your business.', style: TextStyle(color: Color(0xFF6B7A71))),
+      const Text('کاروبار کا مکمل جائزہ', style: TextStyle(color: Color(0xFF6B7A71))),
       const SizedBox(height: 16),
       _ReportCard(title: 'Today', subtitle: fmtDateShort(now), sales: today.$1, received: today.$2, udhar: today.$3, waste: today.$4),
       const SizedBox(height: 12),
@@ -902,72 +902,227 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _auth = FirebaseEmailAuthService();
   UserProfile? _profile;
   bool _loading = true;
+
   @override
   void initState() { super.initState(); _load(); }
+
   Future<void> _load() async {
-    final user = FirebaseAuth.instance.currentUser; if (user == null) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
     final prefs = await SharedPreferences.getInstance();
     final store = ProfileStore(prefs);
     final p = store.load(user.uid) ?? UserProfile(name: user.displayName ?? '', phone: '', email: user.email ?? '', shopName: '', shopAddress: '');
     if (mounted) setState(() { _profile = p; _loading = false; });
   }
+
   Future<void> _edit() async {
-    final user = FirebaseAuth.instance.currentUser; if (user == null || _profile == null) return;
-    final name = TextEditingController(text: _profile!.name);
-    final phone = TextEditingController(text: _profile!.phone);
-    final shop = TextEditingController(text: _profile!.shopName);
-    final addr = TextEditingController(text: _profile!.shopAddress);
-    String? photo = _profile!.photoData;
-    final saved = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setD) {
-      Future<void> pick() async { final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512); if (x==null) return; final b = await x.readAsBytes(); setD(()=> photo = base64Encode(b)); }
-      return AlertDialog(title: const Text('Edit Profile'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        GestureDetector(onTap: pick, child: CircleAvatar(radius: 34, backgroundColor: AppColors.lightGreen, backgroundImage: (photo != null && photo!.isNotEmpty) ? MemoryImage(base64Decode(photo!)) : null, child: (photo == null || photo!.isEmpty) ? const Icon(Icons.camera_alt_outlined, color: AppColors.primary) : null)),
-        const SizedBox(height: 12),
-        TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-        const SizedBox(height: 10),
-        TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone'), keyboardType: TextInputType.phone),
-        const SizedBox(height: 10),
-        TextField(controller: shop, decoration: const InputDecoration(labelText: 'Shop Name')),
-        const SizedBox(height: 10),
-        TextField(controller: addr, decoration: const InputDecoration(labelText: 'Shop Address')),
-      ])), actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: const Text('Save'))]);
-    }));
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || _profile == null) return;
+    final nameCtrl = TextEditingController(text: _profile!.name);
+    final phoneCtrl = TextEditingController(text: _profile!.phone);
+    final shopCtrl = TextEditingController(text: _profile!.shopName);
+    final addrCtrl = TextEditingController(text: _profile!.shopAddress);
+    final cityCtrl = TextEditingController(text: _profile!.shopCity);
+    final shopPhoneCtrl = TextEditingController(text: _profile!.shopPhone);
+    String? ownerPhoto = _profile!.photoData;
+    String? shopLogo = _profile!.shopLogo;
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) {
+        Future<void> pickOwner() async {
+          final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512);
+          if (x == null) return;
+          final b = await x.readAsBytes();
+          setD(() => ownerPhoto = base64Encode(b));
+        }
+        Future<void> pickShopLogo() async {
+          final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512);
+          if (x == null) return;
+          final b = await x.readAsBytes();
+          setD(() => shopLogo = base64Encode(b));
+        }
+        return AlertDialog(
+          title: const Text('پروفائل ترمیم | Edit Profile'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('دکان کا لوگو | Shop Logo', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7A8780))),
+            const SizedBox(height: 8),
+            Center(child: GestureDetector(onTap: pickShopLogo, child: Container(
+              width: 80, height: 80,
+              decoration: BoxDecoration(color: const Color(0xFFEAF6EE), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFB8E0C6))),
+              child: (shopLogo != null && shopLogo!.isNotEmpty)
+                  ? ClipRRect(borderRadius: BorderRadius.circular(15), child: Image.memory(base64Decode(shopLogo!), fit: BoxFit.cover))
+                  : const Icon(Icons.store_mall_directory_outlined, size: 36, color: AppColors.primary),
+            ))),
+            const SizedBox(height: 16),
+            const Text('دکان کی معلومات | Shop Info', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7A8780))),
+            const SizedBox(height: 8),
+            TextField(controller: shopCtrl, decoration: const InputDecoration(labelText: 'دکان کا نام | Shop Name', prefixIcon: Icon(Icons.storefront_outlined))),
+            const SizedBox(height: 10),
+            TextField(controller: shopPhoneCtrl, decoration: const InputDecoration(labelText: 'دکان فون | Shop Phone', prefixIcon: Icon(Icons.phone_outlined)), keyboardType: TextInputType.phone),
+            const SizedBox(height: 10),
+            TextField(controller: addrCtrl, decoration: const InputDecoration(labelText: 'پتہ | Address', prefixIcon: Icon(Icons.location_on_outlined))),
+            const SizedBox(height: 10),
+            TextField(controller: cityCtrl, decoration: const InputDecoration(labelText: 'شہر | City', prefixIcon: Icon(Icons.location_city_outlined))),
+            const SizedBox(height: 16),
+            const Text('مالک کی معلومات | Owner Info', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF7A8780))),
+            const SizedBox(height: 8),
+            Center(child: GestureDetector(onTap: pickOwner, child: CircleAvatar(radius: 32, backgroundColor: AppColors.lightGreen, backgroundImage: (ownerPhoto != null && ownerPhoto!.isNotEmpty) ? MemoryImage(base64Decode(ownerPhoto!)) : null, child: (ownerPhoto == null || ownerPhoto!.isEmpty) ? const Icon(Icons.camera_alt_outlined, color: AppColors.primary) : null))),
+            const SizedBox(height: 10),
+            TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'مالک کا نام | Owner Name', prefixIcon: Icon(Icons.person_outline_rounded))),
+            const SizedBox(height: 10),
+            TextField(controller: phoneCtrl, decoration: const InputDecoration(labelText: 'فون | Phone', prefixIcon: Icon(Icons.phone_android_outlined)), keyboardType: TextInputType.phone),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('منسوخ | Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('محفوظ کریں | Save')),
+          ],
+        );
+      }),
+    );
     if (saved != true) return;
-    final updated = _profile!.copyWith(name: name.text.trim(), phone: phone.text.trim(), shopName: shop.text.trim(), shopAddress: addr.text.trim(), photoData: photo);
-    final prefs = await SharedPreferences.getInstance(); await ProfileStore(prefs).save(user.uid, updated);
-    if (name.text.trim().isNotEmpty) { await user.updateDisplayName(name.text.trim()); await user.reload(); }
+    final updated = _profile!.copyWith(
+      name: nameCtrl.text.trim(), phone: phoneCtrl.text.trim(),
+      shopName: shopCtrl.text.trim(), shopAddress: addrCtrl.text.trim(),
+      shopCity: cityCtrl.text.trim(), shopPhone: shopPhoneCtrl.text.trim(),
+      photoData: ownerPhoto, shopLogo: shopLogo,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await ProfileStore(prefs).save(user.uid, updated);
+    if (nameCtrl.text.trim().isNotEmpty) { await user.updateDisplayName(nameCtrl.text.trim()); await user.reload(); }
     if (mounted) setState(() => _profile = updated);
   }
+
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.themeOf(context);
-    return Scaffold(appBar: AppBar(title: const Text('Profile')), body: _loading || _profile == null ? const Center(child: CircularProgressIndicator()) : ListView(padding: const EdgeInsets.all(16), children: [
-      _SurfaceCard(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-        _Avatar(name: _profile!.name.isEmpty ? 'SabziMate User' : _profile!.name, radius: 30, photoData: _profile!.photoData),
-        const SizedBox(width: 14),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_profile!.name.isEmpty ? 'SabziMate User' : _profile!.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          Text(_profile!.email.isEmpty ? (FirebaseAuth.instance.currentUser?.email ?? '') : _profile!.email),
-          if (_profile!.shopName.isNotEmpty) Text(_profile!.shopName, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+    if (_loading || _profile == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    final p = _profile!;
+    final hasShopLogo = p.shopLogo != null && p.shopLogo!.isNotEmpty;
+    final hasOwnerPhoto = p.photoData != null && p.photoData!.isNotEmpty;
+    return Scaffold(
+      appBar: AppBar(title: const Text('پروفائل | Profile'), actions: [IconButton(icon: const Icon(Icons.edit_outlined), onPressed: _edit, tooltip: 'ترمیم | Edit')]),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+
+        // ── Shop Banner ────────────────────────────────────────────────────
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(colors: [Color(0xFF16834A), Color(0xFF0D5C35)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
+          ),
+          child: Row(children: [
+            Container(
+              width: 70, height: 70,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(16)),
+              child: hasShopLogo
+                  ? ClipRRect(borderRadius: BorderRadius.circular(15), child: Image.memory(base64Decode(p.shopLogo!), fit: BoxFit.cover))
+                  : const Icon(Icons.store_mall_directory_outlined, size: 36, color: Colors.white),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(p.shopName.isNotEmpty ? p.shopName : 'دکان کا نام درج کریں', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900, height: 1.2)),
+              if (p.shopAddress.isNotEmpty || p.shopCity.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text('${p.shopAddress.isNotEmpty ? p.shopAddress : ''}${p.shopCity.isNotEmpty ? (p.shopAddress.isNotEmpty ? ', ' : '') + p.shopCity : ''}',
+                    style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 13)),
+              ],
+              if (p.shopPhone.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(p.shopPhone, style: TextStyle(color: Colors.white.withValues(alpha: 0.7), fontSize: 12)),
+              ],
+            ])),
+            GestureDetector(
+              onTap: _edit,
+              child: Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.edit_outlined, color: Colors.white, size: 18)),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 16),
+
+        // ── Owner Card ─────────────────────────────────────────────────────
+        _SurfaceCard(child: Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+          hasOwnerPhoto
+              ? CircleAvatar(radius: 28, backgroundImage: MemoryImage(base64Decode(p.photoData!)))
+              : CircleAvatar(radius: 28, backgroundColor: AppColors.lightGreen, child: Text(
+                  p.name.trim().isNotEmpty ? p.name.trim()[0].toUpperCase() : 'S',
+                  style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800, fontSize: 22))),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.name.isNotEmpty ? p.name : 'مالک', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(p.email.isNotEmpty ? p.email : (FirebaseAuth.instance.currentUser?.email ?? ''), style: const TextStyle(fontSize: 13, color: Color(0xFF7A8780))),
+            if (p.phone.isNotEmpty) Text(p.phone, style: const TextStyle(fontSize: 13, color: Color(0xFF7A8780))),
+          ])),
+          OutlinedButton.icon(onPressed: _edit, icon: const Icon(Icons.edit_outlined, size: 16), label: const Text('ترمیم')),
+        ]))),
+        const SizedBox(height: 12),
+
+        // ── Shop Details Card ──────────────────────────────────────────────
+        _SurfaceCard(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('دکان کی تفصیل | Shop Details', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF7A8780))),
+          const SizedBox(height: 12),
+          _ProfileRow(icon: Icons.storefront_outlined, label: 'دکان کا نام | Shop Name', value: p.shopName.isNotEmpty ? p.shopName : '—'),
+          const Divider(height: 20),
+          _ProfileRow(icon: Icons.location_on_outlined, label: 'پتہ | Address', value: p.shopAddress.isNotEmpty ? p.shopAddress : '—'),
+          const Divider(height: 20),
+          _ProfileRow(icon: Icons.location_city_outlined, label: 'شہر | City', value: p.shopCity.isNotEmpty ? p.shopCity : '—'),
+          const Divider(height: 20),
+          _ProfileRow(icon: Icons.phone_outlined, label: 'دکان فون | Shop Phone', value: p.shopPhone.isNotEmpty ? p.shopPhone : '—'),
+        ]))),
+        const SizedBox(height: 12),
+
+        // ── App Settings Card ──────────────────────────────────────────────
+        _SurfaceCard(child: Column(children: [
+          SwitchListTile(
+            value: theme.isDark,
+            onChanged: (_) => theme.toggle(),
+            secondary: const Icon(Icons.dark_mode_outlined),
+            title: const Text('ڈارک موڈ | Dark Mode'),
+            subtitle: const Text('لائٹ اور ڈارک تھیم بدلیں'),
+          ),
         ])),
-        IconButton(onPressed: _edit, icon: const Icon(Icons.edit_outlined)),
-      ]))),
-      const SizedBox(height: 12),
-      _SurfaceCard(child: Column(children: [
-        SwitchListTile(value: theme.isDark, onChanged: (_) => theme.toggle(), secondary: const Icon(Icons.dark_mode_outlined), title: const Text('Dark mode'), subtitle: const Text('Switch between light and dark theme')),
-        const Divider(height: 1),
-        ListTile(leading: const Icon(Icons.storefront_outlined), title: const Text('Shop details'), subtitle: Text(_profile!.shopAddress.isEmpty ? 'Add your shop name and address' : (_profile!.shopName.isNotEmpty ? '${_profile!.shopName} - ${_profile!.shopAddress}' : _profile!.shopAddress)), onTap: _edit),
-        const Divider(height: 1),
-        ListTile(leading: const Icon(Icons.phone_outlined), title: const Text('Phone'), subtitle: Text(_profile!.phone.isEmpty ? 'Add phone number' : _profile!.phone), onTap: _edit),
+        const SizedBox(height: 20),
+
+        // ── Logout ─────────────────────────────────────────────────────────
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(double.infinity, 52)),
+          onPressed: () async {
+            final ok = await confirmDialog(context, 'لاگ آوٹ؟ | Logout?', 'آپ کو دوبارہ لاگ ان کرنا ہوگا۔\nYou will need to login again.');
+            if (ok == true) {
+              await _auth.signOut();
+              if (context.mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.welcome, (r) => false);
+            }
+          },
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('لاگ آوٹ | Logout', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(height: 20),
+      ]),
+    );
+  }
+}
+
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({required this.icon, required this.label, required this.value});
+  final IconData icon; final String label; final String value;
+  @override
+  Widget build(BuildContext context) {
+    return Row(children: [
+      Icon(icon, size: 18, color: AppColors.primary),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF7A8780))),
+        const SizedBox(height: 2),
+        Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF202B25))),
       ])),
-      const SizedBox(height: 16),
-      FilledButton.icon(style: FilledButton.styleFrom(backgroundColor: AppColors.error), onPressed: () async { final ok = await confirmDialog(context, 'Logout?', 'You will need to login again to access your khata.'); if (ok == true) { await _auth.signOut(); if (context.mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.welcome, (r) => false); } }, icon: const Icon(Icons.logout_rounded), label: const Text('Logout')),
-    ]));
+    ]);
   }
 }
 
 Future<bool?> confirmDialog(BuildContext context, String title, String message) {
-  return showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yes'))]));
+  return showDialog<bool>(context: context, builder: (context) => AlertDialog(title: Text(title), content: Text(message), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('منسوخ | Cancel')), FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ہاں | Yes'))]));
 }
 
 Future<void> showAddCustomerDialog(BuildContext context, KhataStore store, {Customer? existing}) async {
@@ -977,15 +1132,15 @@ Future<void> showAddCustomerDialog(BuildContext context, KhataStore store, {Cust
   String? photo = existing?.photoData;
   final ok = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setD) {
     Future<void> pick() async { final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 60, maxWidth: 512); if (x==null) return; final b = await x.readAsBytes(); setD(()=> photo = base64Encode(b)); }
-    return AlertDialog(title: Text(existing == null ? 'Add Customer' : 'Edit Customer'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return AlertDialog(title: Text(existing == null ? 'کسٹمر شامل کریں | Add Customer' : 'کسٹمر ترمیم | Edit Customer'), content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
       GestureDetector(onTap: pick, child: CircleAvatar(radius: 32, backgroundColor: AppColors.lightGreen, backgroundImage: (photo!=null && photo!.isNotEmpty)?MemoryImage(base64Decode(photo!)):null, child: (photo==null||photo!.isEmpty)? const Icon(Icons.camera_alt_outlined, color: AppColors.primary):null)),
       const SizedBox(height: 12),
-      TextField(controller: name, decoration: const InputDecoration(labelText: 'Customer name *')),
+      TextField(controller: name, decoration: const InputDecoration(labelText: 'نام | Customer name *')),
       const SizedBox(height: 10),
-      TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone'), keyboardType: TextInputType.phone),
+      TextField(controller: phone, decoration: const InputDecoration(labelText: 'فون | Phone'), keyboardType: TextInputType.phone),
       const SizedBox(height: 10),
-      TextField(controller: address, decoration: const InputDecoration(labelText: 'Address')),
-    ])), actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: Text(existing==null?'Add':'Save'))]);
+      TextField(controller: address, decoration: const InputDecoration(labelText: 'پتہ | Address')),
+    ])), actions: [TextButton(onPressed: ()=>Navigator.pop(context,false), child: const Text('منسوخ | Cancel')), FilledButton(onPressed: ()=>Navigator.pop(context,true), child: Text(existing==null?'شامل کریں':'Save'))]);
   }));
   if (ok != true) return;
   if (name.text.trim().isEmpty) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Customer name is required'))); return; }
@@ -1016,36 +1171,36 @@ Future<void> showAddSaleDialog(BuildContext context, KhataStore store, {String? 
   final ok = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setD) {
     double total() { final q = double.tryParse(qty.text.trim()) ?? 0; final r = double.tryParse(rate.text.trim()) ?? 0; return q * r; }
     return AlertDialog(
-      title: const Text('Add Sale'),
+      title: const Text('فروخت | Add Sale'),
       content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: DropdownButtonFormField<String>(initialValue: customerId, decoration: const InputDecoration(labelText: 'Customer'), items: store.customers.map((c) => DropdownMenuItem<String>(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setD(() => customerId = v ?? customerId))),
+          Expanded(child: DropdownButtonFormField<String>(initialValue: customerId, decoration: const InputDecoration(labelText: 'کسٹمر | Customer'), items: store.customers.map((c) => DropdownMenuItem<String>(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setD(() => customerId = v ?? customerId))),
           IconButton(tooltip: 'Add customer', icon: const Icon(Icons.person_add_alt_1_rounded, color: AppColors.primary), onPressed: () async { final prev = store.customers.map((c) => c.id).toSet(); await showAddCustomerDialog(context, store); final added = store.customers.where((c) => !prev.contains(c.id)).toList(); if (added.isNotEmpty) setD(() => customerId = added.first.id); }),
         ]),
         const SizedBox(height: 10),
-        TextField(controller: item, decoration: const InputDecoration(labelText: 'Item / sabzi name *'), onChanged: (_) => setD(() {})),
+        TextField(controller: item, decoration: const InputDecoration(labelText: 'سبزی کا نام | Item *'), onChanged: (_) => setD(() {})),
         if (store.prices.isNotEmpty) ...[
           const SizedBox(height: 6),
           SizedBox(height: 34, child: ListView.separated(scrollDirection: Axis.horizontal, itemCount: store.prices.length, separatorBuilder: (_, _) => const SizedBox(width: 6), itemBuilder: (_, i) { final p = store.prices[i]; final pName = p['itemName'] as String? ?? ''; return ActionChip(label: Text(pName, style: const TextStyle(fontSize: 12)), visualDensity: VisualDensity.compact, onPressed: () { item.text = pName; final r = (p['sellingPrice'] as num?)?.toDouble() ?? 0; if (r > 0) rate.text = r.toStringAsFixed(0); final u = p['unit'] as String?; if (u != null && u.isNotEmpty) unit = u; setD(() {}); }); })),
         ],
         const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: TextField(controller: qty, decoration: const InputDecoration(labelText: 'Quantity'), keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setD(() {}))),
+          Expanded(child: TextField(controller: qty, decoration: const InputDecoration(labelText: 'مقدار | Qty'), keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setD(() {}))),
           const SizedBox(width: 10),
-          Expanded(child: DropdownButtonFormField<String>(initialValue: unit, decoration: const InputDecoration(labelText: 'Unit'), items: const ['kg','g','man','dozen','piece','bundle'].map((u) => DropdownMenuItem<String>(value: u, child: Text(u))).toList(), onChanged: (v) => setD(() => unit = v ?? unit))),
+          Expanded(child: DropdownButtonFormField<String>(initialValue: unit, decoration: const InputDecoration(labelText: 'یونٹ | Unit'), items: const ['kg','g','man','dozen','piece','bundle'].map((u) => DropdownMenuItem<String>(value: u, child: Text(u))).toList(), onChanged: (v) => setD(() => unit = v ?? unit))),
         ]),
         const SizedBox(height: 10),
-        TextField(controller: rate, decoration: const InputDecoration(labelText: 'Rate (PKR)'), keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setD(() {})),
+        TextField(controller: rate, decoration: const InputDecoration(labelText: 'قیمت | Rate (PKR)'), keyboardType: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setD(() {})),
         const SizedBox(height: 10),
         Align(alignment: Alignment.centerLeft, child: Text('Total: ${fmtPkr(total())}', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary))),
         const SizedBox(height: 10),
-        DropdownButtonFormField<PaymentStatus>(initialValue: status, decoration: const InputDecoration(labelText: 'Payment status'), items: PaymentStatus.values.map((s) => DropdownMenuItem<PaymentStatus>(value: s, child: Text(s.label))).toList(), onChanged: (v) => setD(() => status = v ?? status)),
+        DropdownButtonFormField<PaymentStatus>(initialValue: status, decoration: const InputDecoration(labelText: 'ادائیگی | Payment'), items: PaymentStatus.values.map((s) => DropdownMenuItem<PaymentStatus>(value: s, child: Text(s.label))).toList(), onChanged: (v) => setD(() => status = v ?? status)),
         if (status == PaymentStatus.partial) ...[
           const SizedBox(height: 10),
-          TextField(controller: paid, decoration: const InputDecoration(labelText: 'Amount received now (PKR)'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+          TextField(controller: paid, decoration: const InputDecoration(labelText: 'ابھی وصول | Paid now (PKR)'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
         ],
         const SizedBox(height: 10),
-        TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+        TextField(controller: note, decoration: const InputDecoration(labelText: 'نوٹ | Note')),
         const SizedBox(height: 10),
         OutlinedButton.icon(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (picked == null) return; if (!context.mounted) return; final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(date)); setD(() => date = DateTime(picked.year, picked.month, picked.day, time?.hour ?? date.hour, time?.minute ?? date.minute)); }, icon: const Icon(Icons.calendar_today_outlined), label: Text(fmtDateTime(date))),
       ])),
@@ -1073,15 +1228,15 @@ Future<void> showAddUdharDialog(BuildContext context, KhataStore store, {String?
   final note = TextEditingController();
   DateTime date = DateTime.now();
   final ok = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setD) => AlertDialog(
-    title: const Text('Add Udhar'),
+    title: const Text('ادھار | Add Udhar'),
     content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      DropdownButtonFormField<String>(initialValue: customerId, decoration: const InputDecoration(labelText: 'Customer'), items: store.customers.map((c) => DropdownMenuItem<String>(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setD(() => customerId = v ?? customerId)),
+      DropdownButtonFormField<String>(initialValue: customerId, decoration: const InputDecoration(labelText: 'کسٹمر | Customer'), items: store.customers.map((c) => DropdownMenuItem<String>(value: c.id, child: Text(c.name))).toList(), onChanged: (v) => setD(() => customerId = v ?? customerId)),
       const SizedBox(height: 10),
-      TextField(controller: item, decoration: const InputDecoration(labelText: 'Item / reason (optional)')),
+      TextField(controller: item, decoration: const InputDecoration(labelText: 'سبزی یا وجہ | Item/reason')),
       const SizedBox(height: 10),
-      TextField(controller: amount, decoration: const InputDecoration(labelText: 'Udhar amount (PKR) *'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+      TextField(controller: amount, decoration: const InputDecoration(labelText: 'ادھار رقم | Amount (PKR) *'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
       const SizedBox(height: 10),
-      TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+      TextField(controller: note, decoration: const InputDecoration(labelText: 'نوٹ | Note')),
       const SizedBox(height: 10),
       OutlinedButton.icon(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (picked == null) return; if (!context.mounted) return; final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(date)); setD(() => date = DateTime(picked.year, picked.month, picked.day, time?.hour ?? date.hour, time?.minute ?? date.minute)); }, icon: const Icon(Icons.calendar_today_outlined), label: Text(fmtDateTime(date))),
     ])),
@@ -1105,19 +1260,19 @@ Future<void> showRecordWasteDialog(BuildContext context, KhataStore store, {Voic
   String unit = vUnit.isNotEmpty ? vUnit : 'kg';
   DateTime date = DateTime.now();
   final ok = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setD) => AlertDialog(
-    title: const Text('Record Waste'),
+    title: const Text('ویسٹ | Record Waste'),
     content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: item, decoration: const InputDecoration(labelText: 'Item / produce name *')),
+      TextField(controller: item, decoration: const InputDecoration(labelText: 'سبزی کا نام | Item *')),
       const SizedBox(height: 10),
       Row(children: [
-        Expanded(child: TextField(controller: qty, decoration: const InputDecoration(labelText: 'Quantity'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
+        Expanded(child: TextField(controller: qty, decoration: const InputDecoration(labelText: 'مقدار | Qty'), keyboardType: const TextInputType.numberWithOptions(decimal: true))),
         const SizedBox(width: 10),
-        Expanded(child: DropdownButtonFormField<String>(initialValue: unit, decoration: const InputDecoration(labelText: 'Unit'), items: const ['kg','g','man','dozen','piece','bundle'].map((u) => DropdownMenuItem<String>(value: u, child: Text(u))).toList(), onChanged: (v) => setD(() => unit = v ?? unit))),
+        Expanded(child: DropdownButtonFormField<String>(initialValue: unit, decoration: const InputDecoration(labelText: 'یونٹ | Unit'), items: const ['kg','g','man','dozen','piece','bundle'].map((u) => DropdownMenuItem<String>(value: u, child: Text(u))).toList(), onChanged: (v) => setD(() => unit = v ?? unit))),
       ]),
       const SizedBox(height: 10),
-      TextField(controller: amount, decoration: const InputDecoration(labelText: 'Waste cost (PKR) *'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+      TextField(controller: amount, decoration: const InputDecoration(labelText: 'ویسٹ خرچہ | Cost (PKR) *'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
       const SizedBox(height: 10),
-      TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+      TextField(controller: note, decoration: const InputDecoration(labelText: 'نوٹ | Note')),
       const SizedBox(height: 10),
       OutlinedButton.icon(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (picked == null) return; if (!context.mounted) return; final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(date)); setD(() => date = DateTime(picked.year, picked.month, picked.day, time?.hour ?? date.hour, time?.minute ?? date.minute)); }, icon: const Icon(Icons.calendar_today_outlined), label: Text(fmtDateTime(date))),
     ])),
@@ -1138,13 +1293,13 @@ Future<void> showReceivePaymentDialog(BuildContext context, KhataStore store, {S
   final note = TextEditingController();
   DateTime date = DateTime.now();
   final ok = await showDialog<bool>(context: context, builder: (context) => StatefulBuilder(builder: (context, setD) => AlertDialog(
-    title: const Text('Receive Payment'),
+    title: const Text('ادائیگی وصول | Receive Payment'),
     content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      DropdownButtonFormField<String>(initialValue: customerId, decoration: const InputDecoration(labelText: 'Customer'), items: store.customers.map((c) => DropdownMenuItem<String>(value: c.id, child: Text('${c.name} (${fmtPkr(store.balanceForCustomer(c.id))})'))).toList(), onChanged: (v) => setD(() => customerId = v ?? customerId)),
+      DropdownButtonFormField<String>(initialValue: customerId, decoration: const InputDecoration(labelText: 'کسٹمر | Customer'), items: store.customers.map((c) => DropdownMenuItem<String>(value: c.id, child: Text('${c.name} (${fmtPkr(store.balanceForCustomer(c.id))})'))).toList(), onChanged: (v) => setD(() => customerId = v ?? customerId)),
       const SizedBox(height: 10),
-      TextField(controller: amount, decoration: const InputDecoration(labelText: 'Amount received (PKR) *'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+      TextField(controller: amount, decoration: const InputDecoration(labelText: 'وصول رقم | Amount (PKR) *'), keyboardType: const TextInputType.numberWithOptions(decimal: true)),
       const SizedBox(height: 10),
-      TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+      TextField(controller: note, decoration: const InputDecoration(labelText: 'نوٹ | Note')),
       const SizedBox(height: 10),
       OutlinedButton.icon(onPressed: () async { final picked = await showDatePicker(context: context, initialDate: date, firstDate: DateTime(2020), lastDate: DateTime(2100)); if (picked == null) return; if (!context.mounted) return; final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(date)); setD(() => date = DateTime(picked.year, picked.month, picked.day, time?.hour ?? date.hour, time?.minute ?? date.minute)); }, icon: const Icon(Icons.calendar_today_outlined), label: Text(fmtDateTime(date))),
     ])),
