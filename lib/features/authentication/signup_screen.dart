@@ -1,8 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/navigation/app_routes.dart';
-import '../../core/services/demo_auth_service.dart';
+import '../../core/services/firebase_email_auth_service.dart';
 import '../../core/utils/validators.dart';
 import '../../shared/widgets/fade_slide_in.dart';
 import 'widgets/account_prompt.dart';
@@ -11,12 +11,13 @@ import 'widgets/auth_scaffold.dart';
 import 'widgets/custom_text_field.dart';
 import 'widgets/legal_links.dart';
 import 'widgets/or_divider.dart';
-import 'widgets/phone_text_field.dart';
 import 'widgets/primary_button.dart';
 import 'widgets/social_login_button.dart';
 
 class SignupScreen extends StatefulWidget {
-  const SignupScreen({super.key});
+  const SignupScreen({super.key, this.authService});
+
+  final FirebaseEmailAuthService? authService;
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -25,53 +26,65 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _mobileController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmController = TextEditingController();
+  late final FirebaseEmailAuthService _authService;
   bool _loading = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = widget.authService ?? FirebaseEmailAuthService();
+  }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _mobileController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmController.dispose();
     super.dispose();
   }
 
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _submit() async {
-    if (_loading) {
-      return;
-    }
+    if (_loading) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     setState(() => _loading = true);
-    final String mobile = Validators.normalizeMobile(_mobileController.text);
     try {
-      await const DemoAuthService().requestOtp(mobile);
+      await _authService.signUp(
+        name: _nameController.text,
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil(
+        AppRoutes.verifyEmail,
+        (route) => false,
+        arguments: _emailController.text.trim(),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      _showError(FirebaseEmailAuthService.messageForError(e));
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
-    if (!mounted) {
-      return;
-    }
-    Navigator.of(context).pushNamed(
-      AppRoutes.otp,
-      arguments: OtpArgs(
-        mobileNumber: mobile,
-        purpose: OtpPurpose.signup,
-        fullName: _nameController.text.trim(),
-      ),
-    );
   }
 
   void _showGoogleNotice() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text(AppStrings.demoGoogleNotice)),
-      );
+      ..showSnackBar(const SnackBar(content: Text(AppStrings.demoGoogleNotice)));
   }
 
   void _openLogin() {
@@ -106,16 +119,52 @@ class _SignupScreenState extends State<SignupScreen> {
                   enabled: !_loading,
                 ),
                 const SizedBox(height: 16),
-                PhoneTextField(
-                  controller: _mobileController,
-                  fieldKey: const Key('signupMobileField'),
+                CustomTextField(
+                  controller: _emailController,
+                  fieldKey: const Key('signupEmailField'),
+                  label: 'Email Address',
+                  hint: 'e.g. ali@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const <String>[AutofillHints.email],
+                  validator: Validators.email,
                   enabled: !_loading,
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _passwordController,
+                  fieldKey: const Key('signupPasswordField'),
+                  label: 'Password',
+                  hint: 'At least 6 characters',
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const <String>[AutofillHints.newPassword],
+                  validator: Validators.password,
+                  enabled: !_loading,
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _confirmController,
+                  fieldKey: const Key('signupConfirmField'),
+                  label: 'Confirm Password',
+                  hint: 'Re-enter your password',
+                  obscureText: _obscureConfirm,
                   textInputAction: TextInputAction.done,
+                  validator: (v) => Validators.confirmPassword(v, _passwordController.text),
+                  enabled: !_loading,
                   onFieldSubmitted: (_) => _submit(),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                  ),
                 ),
                 const SizedBox(height: 22),
                 PrimaryButton(
-                  label: AppStrings.continueText,
+                  label: 'Create Account',
                   isLoading: _loading,
                   enabled: !_loading,
                   onPressed: _submit,
@@ -144,3 +193,4 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 }
+

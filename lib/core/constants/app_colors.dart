@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 /// Central colour palette for the SabziMate brand.
 ///
@@ -10,11 +10,11 @@ abstract final class AppColors {
   static const Color primaryDark = Color(0xFF0E6237);
   static const Color primaryDeep = Color(0xFF0A4A2A);
   static const Color lightGreen = Color(0xFFEAF6EE);
-  static const Color background = Color(0xFFF5F7F5);
+  static const Color background = Color(0xFFF7F9F7);
   static const Color white = Color(0xFFFFFFFF);
 
   // Text
-  static const Color darkText = Color(0xFF202B24);
+  static const Color darkText = Color(0xFF202B25);
   static const Color mutedText = Color(0xFF6B7A71);
   static const Color faintText = Color(0xFF93A29A);
 
@@ -44,3 +44,4 @@ abstract final class AppColors {
   static Color primaryShadow([double alpha = 0.28]) =>
       primary.withValues(alpha: alpha);
 }
+

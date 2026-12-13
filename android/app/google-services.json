@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "601316456403",
+    "project_id": "sabzimate-dfba3",
+    "storage_bucket": "sabzimate-dfba3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:601316456403:android:c1f8eb1665a4ac61fc2126",
+        "android_client_info": {
+          "package_name": "com.example.my_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhdXCAvI3nFxKJBEtdAr_zjj9yn_HGRw4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:601316456403:android:f50ab3aebedf38d7fc2126",
+        "android_client_info": {
+          "package_name": "com.example.sabzimate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhdXCAvI3nFxKJBEtdAr_zjj9yn_HGRw4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

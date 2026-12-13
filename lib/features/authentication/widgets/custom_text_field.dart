@@ -1,12 +1,9 @@
-import 'package:flutter/services.dart';
+﻿import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 
 /// Labelled, rounded text field used by every auth form.
-///
-/// The label sits above the field (rather than floating) so the design stays
-/// calm and readable at large text sizes.
 class CustomTextField extends StatelessWidget {
   const CustomTextField({
     super.key,
@@ -26,6 +23,7 @@ class CustomTextField extends StatelessWidget {
     this.textCapitalization = TextCapitalization.none,
     this.enabled = true,
     this.maxLines = 1,
+    this.obscureText = false,
   });
 
   final TextEditingController controller;
@@ -44,6 +42,7 @@ class CustomTextField extends StatelessWidget {
   final TextCapitalization textCapitalization;
   final bool enabled;
   final int maxLines;
+  final bool obscureText;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +72,7 @@ class CustomTextField extends StatelessWidget {
           textCapitalization: textCapitalization,
           enabled: enabled,
           maxLines: maxLines,
+          obscureText: obscureText,
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,

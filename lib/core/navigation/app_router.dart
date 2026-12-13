@@ -1,16 +1,12 @@
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
+import '../../features/authentication/auth_gate.dart';
+import '../../features/authentication/email_verification_screen.dart';
 import '../../features/authentication/login_screen.dart';
-import '../../features/authentication/otp_screen.dart';
 import '../../features/authentication/signup_screen.dart';
-import '../../features/onboarding/welcome_screen.dart';
+import '../../features/home/home_screen.dart';
 import 'app_routes.dart';
 
-/// Small, organised navigation layer.
-///
-/// We use the built-in [Navigator] with [onGenerateRoute] instead of a heavy
-/// routing package so the first milestone has zero extra dependencies. Every
-/// route shares the same subtle fade + slide transition.
 abstract final class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -18,16 +14,14 @@ abstract final class AppRouter {
         return _fadeSlideRoute(const SignupScreen(), settings);
       case AppRoutes.login:
         return _fadeSlideRoute(const LoginScreen(), settings);
-      case AppRoutes.otp:
-        final Object? args = settings.arguments;
-        if (args is OtpArgs) {
-          return _fadeSlideRoute(OtpScreen(args: args), settings);
-        }
-        // Fall back to Welcome if the OTP screen is opened without args.
-        return _fadeSlideRoute(const WelcomeScreen(), settings);
+      case AppRoutes.verifyEmail:
+        final String? email = settings.arguments as String?;
+        return _fadeSlideRoute(EmailVerificationScreen(email: email), settings);
+      case AppRoutes.home:
+        return _fadeSlideRoute(const HomeScreen(), settings);
       case AppRoutes.welcome:
       default:
-        return _fadeSlideRoute(const WelcomeScreen(), settings);
+        return _fadeSlideRoute(const AuthGate(), settings);
     }
   }
 

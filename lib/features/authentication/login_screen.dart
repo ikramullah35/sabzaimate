@@ -1,20 +1,23 @@
+﻿import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/navigation/app_routes.dart';
-import '../../core/services/demo_auth_service.dart';
+import '../../core/services/firebase_email_auth_service.dart';
 import '../../core/utils/validators.dart';
 import '../../shared/widgets/fade_slide_in.dart';
 import 'widgets/account_prompt.dart';
 import 'widgets/auth_header.dart';
 import 'widgets/auth_scaffold.dart';
+import 'widgets/custom_text_field.dart';
 import 'widgets/or_divider.dart';
-import 'widgets/phone_text_field.dart';
 import 'widgets/primary_button.dart';
 import 'widgets/social_login_button.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.authService});
+
+  final FirebaseEmailAuthService? authService;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -22,51 +25,80 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final TextEditingController _mobileController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  late final FirebaseEmailAuthService _authService;
   bool _loading = false;
+  bool _obscurePassword = true;
+  bool _resetting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _authService = widget.authService ?? FirebaseEmailAuthService();
+  }
 
   @override
   void dispose() {
-    _mobileController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _submit() async {
-    if (_loading) {
-      return;
-    }
+    if (_loading) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
     setState(() => _loading = true);
-    final String mobile = Validators.normalizeMobile(_mobileController.text);
     try {
-      await const DemoAuthService().requestOtp(mobile);
+      final UserCredential cred = await _authService.signIn(
+        email: _emailController.text,
+        password: _passwordController.text,
+      );
+      final User? user = cred.user;
+      await user?.reload();
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(FirebaseEmailAuthService.messageForError(e));
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
-    if (!mounted) {
+  }
+
+  Future<void> _forgotPassword() async {
+    if (_resetting) return;
+    final String email = _emailController.text.trim();
+    final String? emailError = Validators.email(email);
+    if (emailError != null) {
+      _showMessage('Enter your email address first, then tap Forgot Password.');
       return;
     }
-    Navigator.of(context).pushNamed(
-      AppRoutes.otp,
-      arguments: OtpArgs(
-        mobileNumber: mobile,
-        purpose: OtpPurpose.login,
-      ),
-    );
+    setState(() => _resetting = true);
+    try {
+      await _authService.sendPasswordReset(email);
+      if (!mounted) return;
+      _showMessage('Password reset email sent to $email.');
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(FirebaseEmailAuthService.messageForError(e));
+    } finally {
+      if (mounted) setState(() => _resetting = false);
+    }
   }
 
   void _showGoogleNotice() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text(AppStrings.demoGoogleNotice)),
-      );
+      ..showSnackBar(const SnackBar(content: Text(AppStrings.demoGoogleNotice)));
   }
 
   void _openSignup() {
@@ -88,16 +120,46 @@ class _LoginScreenState extends State<LoginScreen> {
                   subtitle: AppStrings.loginSubtitle,
                 ),
                 const SizedBox(height: 30),
-                PhoneTextField(
-                  controller: _mobileController,
-                  fieldKey: const Key('loginMobileField'),
+                CustomTextField(
+                  controller: _emailController,
+                  fieldKey: const Key('loginEmailField'),
+                  label: 'Email Address',
+                  hint: 'e.g. ali@example.com',
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const <String>[AutofillHints.email],
+                  validator: Validators.email,
                   enabled: !_loading,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _submit(),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 16),
+                CustomTextField(
+                  controller: _passwordController,
+                  fieldKey: const Key('loginPasswordField'),
+                  label: 'Password',
+                  hint: 'Enter your password',
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const <String>[AutofillHints.password],
+                  validator: Validators.password,
+                  enabled: !_loading,
+                  onFieldSubmitted: (_) => _submit(),
+                  suffixIcon: IconButton(
+                    icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _loading || _resetting ? null : _forgotPassword,
+                    child: _resetting
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Text('Forgot Password?'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 PrimaryButton(
-                  label: AppStrings.sendOtp,
+                  label: 'Login',
                   isLoading: _loading,
                   enabled: !_loading,
                   onPressed: _submit,
@@ -124,3 +186,5 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
+
