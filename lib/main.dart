@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'core/services/khata_store.dart';
+import 'core/services/lang_controller.dart';
 import 'core/services/stock_store.dart';
 import 'core/services/theme_service.dart';
 import 'features/splash/splash_screen.dart';
@@ -26,11 +27,13 @@ Future<void> main() async {
 
   final SharedPreferences prefs = await SharedPreferences.getInstance();
   final ThemeController themeController = ThemeController(prefs);
+  final LangController langController = LangController(prefs);
   final KhataStore store = KhataStore(prefs);
   final StockStore stockStore = StockStore(prefs);
 
   runApp(SabziMateApp(
     themeController: themeController,
+    langController: langController,
     store: store,
     stockStore: stockStore,
     home: const SplashScreen(),

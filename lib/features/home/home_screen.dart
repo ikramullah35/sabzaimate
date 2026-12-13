@@ -13,7 +13,9 @@ import '../../core/models/customer.dart';
 import '../../core/models/khata_entry.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../core/services/app_scope.dart';
+import '../../core/services/app_settings.dart';
 import '../../core/services/firebase_email_auth_service.dart';
+import '../../core/services/lang_controller.dart';
 import '../../core/services/khata_store.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/models/stock_item.dart';
@@ -66,12 +68,12 @@ class _HomeScreenState extends State<HomeScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _go,
-        destinations: const <NavigationDestination>[
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'ہوم | Home'),
-          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long_rounded), label: 'کھاتہ | Khata'),
-          NavigationDestination(icon: Icon(Icons.people_outline_rounded), selectedIcon: Icon(Icons.people_rounded), label: 'لوگ | People'),
-          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2_rounded), label: 'سٹاک | Stock'),
-          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), selectedIcon: Icon(Icons.bar_chart_rounded), label: 'رپورٹ | Reports'),
+        destinations: <NavigationDestination>[
+          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: t(context, 'ہوم', 'Home')),
+          NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long_rounded), label: t(context, 'کھاتہ', 'Khata')),
+          NavigationDestination(icon: const Icon(Icons.people_outline_rounded), selectedIcon: const Icon(Icons.people_rounded), label: t(context, 'لوگ', 'People')),
+          NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), selectedIcon: const Icon(Icons.inventory_2_rounded), label: t(context, 'سٹاک', 'Stock')),
+          NavigationDestination(icon: const Icon(Icons.bar_chart_outlined), selectedIcon: const Icon(Icons.bar_chart_rounded), label: t(context, 'رپورٹ', 'Reports')),
         ],
       ),
     );
@@ -490,12 +492,12 @@ class _PeopleTabState extends State<PeopleTab> {
     final list = store.customers.where((c) => '${c.name} ${c.phone}'.toLowerCase().contains(q.toLowerCase())).toList();
     return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('لوگ | People', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
-          SizedBox(height: 4),
-          Text('کسٹمر اور ان کا ادھار بیلنس', style: TextStyle(color: Color(0xFF6B7A71))),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(t(context, 'لوگ', 'People'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+          const SizedBox(height: 4),
+          Text(t(context, 'کسٹمر اور ان کا ادھار بیلنس', 'Customers & their khata balances'), style: const TextStyle(color: Color(0xFF6B7A71))),
         ])),
-        FilledButton.icon(onPressed: () => showAddCustomerDialog(context, store), icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('شامل کریں')),
+        FilledButton.icon(onPressed: () => showAddCustomerDialog(context, store), icon: const Icon(Icons.person_add_alt_1_rounded), label: Text(t(context, 'شامل کریں', 'Add'))),
       ]),
       const SizedBox(height: 16),
       TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search by name or phone'), onChanged: (v) => setState(() => q = v)),
@@ -559,16 +561,16 @@ class _KhataTabState extends State<KhataTab> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('کھاتہ | Khata', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
-              SizedBox(height: 4),
-              Text('فروخت، ادھار اور ادائیگی کی تاریخ', style: TextStyle(color: Color(0xFF6B7A71))),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t(context, 'کھاتہ', 'Khata'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+              const SizedBox(height: 4),
+              Text(t(context, 'فروخت، ادھار اور ادائیگی کی تاریخ', 'Sales, udhar and payments history'), style: const TextStyle(color: Color(0xFF6B7A71))),
             ])),
-            FilledButton.icon(onPressed: () => showAddSaleDialog(context, store), icon: const Icon(Icons.add_rounded), label: const Text('فروخت شامل کریں')),
+            FilledButton.icon(onPressed: () => showAddSaleDialog(context, store), icon: const Icon(Icons.add_rounded), label: Text(t(context, 'فروخت شامل کریں', 'Add Sale'))),
           ]),
           const SizedBox(height: 16),
           TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'تلاش کریں... | Search entries'),
+            decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: t(context, 'تلاش کریں...', 'Search entries...')),
             onChanged: (v) => setState(() => _query = v),
           ),
           const SizedBox(height: 12),
@@ -685,12 +687,12 @@ class _StockScreenState extends State<StockScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('سٹاک | Stock', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
-              SizedBox(height: 4),
-              Text('سبزیوں کا ریکارڈ رکھیں', style: TextStyle(color: Color(0xFF6B7A71))),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t(context, 'سٹاک', 'Stock'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+              const SizedBox(height: 4),
+              Text(t(context, 'سبزیوں کا ریکارڈ رکھیں', 'Track your vegetable inventory'), style: const TextStyle(color: Color(0xFF6B7A71))),
             ])),
-            FilledButton.icon(onPressed: _addOrEdit, icon: const Icon(Icons.add_rounded), label: const Text('شامل کریں')),
+            FilledButton.icon(onPressed: _addOrEdit, icon: const Icon(Icons.add_rounded), label: Text(t(context, 'شامل کریں', 'Add'))),
           ]),
           const SizedBox(height: 16),
           Expanded(
@@ -820,9 +822,9 @@ class ReportsTab extends StatelessWidget {
     final double totalPurchases = store.purchases.fold(0.0, (s, p) => s + p.totalAmount);
     final double netProfit = store.totalSales - totalPurchases - store.totalExpenses - totalWaste;
     return ListView(padding: const EdgeInsets.fromLTRB(20, 18, 20, 20), children: [
-      const Text('رپورٹ | Reports', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
+      Text(t(context, 'رپورٹ', 'Reports'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFF202B25))),
       const SizedBox(height: 4),
-      const Text('کاروبار کا مکمل جائزہ', style: TextStyle(color: Color(0xFF6B7A71))),
+      Text(t(context, 'کاروبار کا مکمل جائزہ', 'Quick summary of your business'), style: const TextStyle(color: Color(0xFF6B7A71))),
       const SizedBox(height: 16),
       _ReportCard(title: 'Today', subtitle: fmtDateShort(now), sales: today.$1, received: today.$2, udhar: today.$3, waste: today.$4),
       const SizedBox(height: 12),
@@ -902,6 +904,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _auth = FirebaseEmailAuthService();
   UserProfile? _profile;
   bool _loading = true;
+  String _geminiKey = '';
 
   @override
   void initState() { super.initState(); _load(); }
@@ -913,6 +916,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final store = ProfileStore(prefs);
     final p = store.load(user.uid) ?? UserProfile(name: user.displayName ?? '', phone: '', email: user.email ?? '', shopName: '', shopAddress: '');
     if (mounted) setState(() { _profile = p; _loading = false; });
+    final key = await AppSettings.getGeminiKey();
+    if (mounted) setState(() => _geminiKey = key);
   }
 
   Future<void> _edit() async {
@@ -993,9 +998,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() => _profile = updated);
   }
 
+  Future<void> _editGeminiKey(BuildContext context) async {
+    final ctrl = TextEditingController(text: _geminiKey);
+    bool visible = false;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, setD) => AlertDialog(
+        title: Text(t(context, 'Gemini AI کی', 'Gemini API Key')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(t(context,
+            'Google AI Studio سے مفت API key بنائیں:\naistudio.google.com',
+            'Get a free API key from Google AI Studio:\naistudio.google.com'
+          ), style: const TextStyle(fontSize: 13, color: Color(0xFF7A8780))),
+          const SizedBox(height: 12),
+          TextField(
+            controller: ctrl,
+            obscureText: !visible,
+            decoration: InputDecoration(
+              labelText: 'API Key',
+              hintText: 'AIza...',
+              suffixIcon: IconButton(
+                icon: Icon(visible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                onPressed: () => setD(() => visible = !visible),
+              ),
+            ),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t(context, 'منسوخ', 'Cancel'))),
+          if (_geminiKey.isNotEmpty)
+            TextButton(
+              onPressed: () async { await AppSettings.setGeminiKey(''); if (mounted) setState(() => _geminiKey = ''); if (ctx.mounted) Navigator.pop(ctx, false); },
+              child: Text(t(context, 'ہٹائیں', 'Remove'), style: const TextStyle(color: Colors.red)),
+            ),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(t(context, 'محفوظ', 'Save'))),
+        ],
+      )),
+    );
+    if (saved != true) return;
+    await AppSettings.setGeminiKey(ctrl.text);
+    if (mounted) setState(() => _geminiKey = ctrl.text.trim());
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = AppScope.themeOf(context);
+    final lang = LangScope.of(context);
     if (_loading || _profile == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final p = _profile!;
     final hasShopLogo = p.shopLogo != null && p.shopLogo!.isNotEmpty;
@@ -1079,8 +1127,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
             value: theme.isDark,
             onChanged: (_) => theme.toggle(),
             secondary: const Icon(Icons.dark_mode_outlined),
-            title: const Text('ڈارک موڈ | Dark Mode'),
-            subtitle: const Text('لائٹ اور ڈارک تھیم بدلیں'),
+            title: Text(t(context, 'ڈارک موڈ', 'Dark Mode')),
+            subtitle: Text(t(context, 'لائٹ اور ڈارک تھیم بدلیں', 'Switch between light and dark theme')),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(children: [
+              const Icon(Icons.language_rounded, color: AppColors.primary),
+              const SizedBox(width: 16),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(t(context, 'زبان', 'Language'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                Text(t(context, 'ایپ کی زبان منتخب کریں', 'Choose app language'), style: const TextStyle(fontSize: 12, color: Color(0xFF7A8780))),
+              ])),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment<String>(value: 'ur', label: Text('اردو')),
+                  ButtonSegment<String>(value: 'en', label: Text('English')),
+                ],
+                selected: {lang.lang},
+                onSelectionChanged: (v) => lang.setLang(v.first),
+                style: ButtonStyle(visualDensity: VisualDensity.compact),
+              ),
+            ]),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.smart_toy_outlined, color: AppColors.primary),
+            title: Text(t(context, 'Gemini AI کی', 'Gemini AI Key')),
+            subtitle: Text(_geminiKey.isNotEmpty
+                ? '••••••••${_geminiKey.length > 4 ? _geminiKey.substring(_geminiKey.length - 4) : '****'}'
+                : t(context, 'سیٹ نہیں — ٹچ کریں', 'Not set — tap to add')),
+            trailing: const Icon(Icons.edit_outlined, size: 18),
+            onTap: () => _editGeminiKey(context),
           ),
         ])),
         const SizedBox(height: 20),

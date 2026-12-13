@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/services/app_settings.dart';
+import '../../core/services/gemini_voice_parser.dart';
 import '../../core/services/voice_command_parser.dart';
 import '../../core/services/voice_service.dart';
 
@@ -70,7 +72,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
             return;
           }
           setState(() { _state = _VState.processing; _final = words; });
-          _process(words);
+          _process(words); // ignore: discarded_futures
         }
       },
       onStatus: (status) {
@@ -82,7 +84,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
             // Treat accumulated partial text as final
             final text = _partial;
             setState(() { _state = _VState.processing; _final = text; });
-            _process(text);
+            _process(text); // ignore: discarded_futures
           } else {
             setState(() { _state = _VState.error; _errorMsg = 'آواز نہیں سنائی دی\nNo speech detected — try again'; });
           }
@@ -91,8 +93,16 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     );
   }
 
-  void _process(String text) {
-    final intent = VoiceCommandParser.parse(text);
+  Future<void> _process(String text) async {
+    // Try Gemini first if API key is set, then fall back to keyword parser
+    final apiKey = await AppSettings.getGeminiKey();
+    VoiceIntent intent;
+    if (apiKey.isNotEmpty) {
+      intent = await GeminiVoiceParser.parse(text, apiKey);
+    } else {
+      intent = VoiceCommandParser.parse(text);
+    }
+    if (!mounted) return;
     setState(() { _state = _VState.result; _intent = intent; });
     if (intent.isKnown) {
       _voice.speak(intent.displayText);
