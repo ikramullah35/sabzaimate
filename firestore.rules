@@ -92,9 +92,9 @@ service cloud.firestore {
       }
 
       // Shop and personal details: one document per user.
-      match /profile/r_main {
+      match /profile/{id} {
         allow read: if isOwner();
-        allow create, update: if isOwner() && hasMeta()
+        allow create, update: if isOwner() && hasMeta() && id == 'r_main'
           && isRecord(['name', 'phone', 'shopName', 'shopAddress', 'photoData', 'shopCity', 'shopPhone', 'shopLogo', 'ownerName', 'businessType', 'currency'])
           && text('name', 500) && text('phone', 100) && text('shopName', 500)
           && text('shopAddress', 2000) && text('shopCity', 200) && text('shopPhone', 100)
