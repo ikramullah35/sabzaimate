@@ -359,9 +359,7 @@ void main() {
 
   group('accounts', () {
     SyncController controller(SharedPreferences prefs, MockFirebaseAuth auth, KhataStore khata, StockStore stock, CloudRecords cloud) {
-      final c = SyncController(prefs: prefs, auth: auth, khata: khata, stock: stock, cloud: cloud, backup: BackupService(prefs, khata, stock, ProfileController(prefs, auth)));
-      addTearDown(c.dispose);
-      return c;
+      return SyncController(prefs: prefs, auth: auth, khata: khata, stock: stock, cloud: cloud, backup: BackupService(prefs, khata, stock, ProfileController(prefs, auth)));
     }
 
     MockFirebaseAuth user(String uid, {bool verified = true}) => MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid, email: '$uid@example.com', isEmailVerified: verified, customClaim: {'email_verified': verified}));
@@ -392,8 +390,9 @@ void main() {
       expect(cloud.of('ali', 'customers').values.single.data!['name'], 'Bilal');
       second.dispose();
 
-      controller(prefs, user('ali'), khata, stock, cloud);
+      final again = controller(prefs, user('ali'), khata, stock, cloud);
       expect(khata.customers.single.name, 'Bilal');
+      again.dispose();
     });
 
     test('an unverified account does not sync or claim records', () async {
@@ -408,6 +407,7 @@ void main() {
       expect(c.phase, SyncPhase.off);
       expect(cloud.writes, 0);
       expect(prefs.getString('records_owner'), isNull);
+      c.dispose();
     });
   });
 }

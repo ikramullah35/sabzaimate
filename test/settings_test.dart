@@ -17,6 +17,11 @@ import 'package:my_app/core/services/lang_controller.dart';
 import 'package:my_app/core/services/profile_store.dart';
 import 'package:my_app/core/services/stock_store.dart';
 import 'package:my_app/core/services/theme_service.dart';
+import 'package:my_app/core/notifications/notice_planner.dart';
+import 'package:my_app/core/notifications/phone_notifier.dart';
+import 'package:my_app/core/sync/cloud_records.dart';
+import 'package:my_app/core/sync/sync_controller.dart';
+import 'package:my_app/features/reports/monthly_report_screen.dart';
 import 'package:my_app/features/authentication/email_verification_screen.dart';
 import 'package:my_app/features/authentication/login_screen.dart';
 import 'package:my_app/features/authentication/signup_screen.dart';
@@ -40,6 +45,23 @@ class _PasswordSpy extends FirebaseEmailAuthService {
   }
 }
 
+class _Phone implements PhoneNotifier {
+  bool allow = true;
+  @override
+  bool get supported => true;
+  @override
+  Future<bool> requestPermission() async => allow;
+  @override
+  Future<void> replaceAll(List<PlannedNotice> notices) async {}
+}
+
+class _RefusingCloud implements CloudRecords {
+  @override
+  Stream<CloudSnapshot> watch(String uid, String table, {required int since}) => Stream.error(const CloudException(CloudError.denied));
+  @override
+  Future<void> write(String uid, List<CloudWrite> writes) async {}
+}
+
 class _Env {
   _Env(this.prefs)
       : auth = FirebaseEmailAuthService(auth: _firebase()),
@@ -47,7 +69,7 @@ class _Env {
         theme = ThemeController(prefs),
         khata = KhataStore(prefs),
         stock = StockStore(prefs),
-        alerts = AlertSettings(prefs),
+        alerts = AlertSettings(prefs, phone: _phone),
         profile = ProfileController(prefs, _firebase());
 
   static MockFirebaseAuth _firebase() => MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1', email: 'ali@example.com', displayName: 'Ali'));
@@ -57,6 +79,7 @@ class _Env {
     return _Env(await SharedPreferences.getInstance());
   }
 
+  static final _phone = _Phone();
   final SharedPreferences prefs;
   final FirebaseEmailAuthService auth;
   final LangController lang;
@@ -68,7 +91,7 @@ class _Env {
 
   BackupService get backup => BackupService(prefs, khata, stock, profile);
 
-  Widget app(Widget home) => SabziMateApp(themeController: theme, langController: lang, store: khata, stockStore: stock, profileController: profile, alertSettings: alerts, home: home);
+  Widget app(Widget home, {SyncController? sync}) => SabziMateApp(syncController: sync, themeController: theme, langController: lang, store: khata, stockStore: stock, profileController: profile, alertSettings: alerts, home: home);
 
   Future<void> seed() async {
     await khata.addCustomer(name: 'Bilal Ahmed', phone: '0300 1234567', address: 'Main Bazar');
@@ -114,6 +137,7 @@ void main() {
       'shop': (_) => const ShopProfileScreen(),
       'personal': (e) => PersonalProfileScreen(authService: e.auth),
       'data': (_) => const DataScreen(),
+      'monthly report': (_) => const MonthlyReportScreen(),
       'welcome': (_) => const WelcomeScreen(),
       'login': (e) => LoginScreen(authService: e.auth),
       'signup': (e) => SignupScreen(authService: e.auth),
@@ -125,7 +149,7 @@ void main() {
           testWidgets('$lang ${size.width.toInt()}px ${seeded ? 'with data' : 'empty'}', (tester) async {
             _size(tester, size);
             for (final screen in screens.entries) {
-              final env = await _Env.create(saved: {'app_lang': lang, 'theme_mode': seeded ? 'dark' : 'light'});
+              final env = await _Env.create(saved: {'app_lang': lang, 'theme_mode': seeded ? 'dark' : 'light', 'alerts_phone': seeded});
               if (seeded) await env.seed();
               await tester.pumpWidget(env.app(screen.value(env)));
               await tester.pumpAndSettle();
@@ -157,6 +181,55 @@ void main() {
       }
     });
   }
+
+  for (final lang in LangController.supported) {
+    testWidgets('sync problems are explained in $lang', (tester) async {
+      _size(tester, const Size(320, 1600));
+      final env = await _Env.create(saved: {'app_lang': lang});
+      await env.seed();
+      final sync = SyncController(prefs: env.prefs, auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1', isEmailVerified: true)), khata: env.khata, stock: env.stock, cloud: _RefusingCloud(), backup: env.backup);
+      await tester.pumpWidget(env.app(const DataScreen(), sync: sync));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining(lang == 'ur' ? 'کلاؤڈ نے اجازت نہیں دی' : 'The cloud refused access'), findsOneWidget);
+      expect(env.khata.customers, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+      sync.dispose();
+    });
+  }
+
+  testWidgets('phone notifications need permission', (tester) async {
+    _size(tester, const Size(390, 2400));
+    final env = await _Env.create(saved: {'app_lang': 'en'});
+    await tester.pumpWidget(env.app(SettingsScreen(authService: env.auth)));
+    await tester.pumpAndSettle();
+    _Env._phone.allow = false;
+    await tester.tap(find.byKey(const Key('phoneSwitch')));
+    await tester.pumpAndSettle();
+    expect(env.alerts.phoneEnabled, isFalse);
+    expect(find.textContaining('Allow notifications'), findsOneWidget);
+    _Env._phone.allow = true;
+    await tester.tap(find.byKey(const Key('phoneSwitch')));
+    await tester.pumpAndSettle();
+    expect(env.alerts.phoneEnabled, isTrue);
+    expect(find.text('Daily summary'), findsOneWidget);
+  });
+
+  testWidgets('monthly report opens from Reports and changes month', (tester) async {
+    _size(tester, const Size(390, 2400));
+    final env = await _Env.create(saved: {'app_lang': 'en'});
+    await env.seed();
+    await tester.pumpWidget(env.app(const Scaffold(body: ReportsTab())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('monthlyReport')));
+    await tester.pumpAndSettle();
+    // 1,481,472 sales − 4,500 purchases − 250 expenses − 300 waste
+    expect(find.text('PKR 1,476,422'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('previousMonth')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing recorded this month'), findsOneWidget);
+  });
 
   testWidgets('language switches live, mirrors the layout and is saved', (tester) async {
     _size(tester, const Size(390, 1600));
