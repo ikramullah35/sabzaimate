@@ -13,17 +13,13 @@ import 'sync_engine.dart';
 /// Gives each account its own records and syncs them while signed in.
 class SyncController extends ChangeNotifier {
   SyncController({
-    required SharedPreferences prefs,
+    required this._prefs,
     required FirebaseAuth auth,
-    required KhataStore khata,
-    required StockStore stock,
-    required CloudRecords cloud,
-    required BackupService backup,
-  })  : _prefs = prefs,
-        _khata = khata,
-        _stock = stock,
-        _cloud = cloud,
-        _backup = backup {
+    required this._khata,
+    required this._stock,
+    required this._cloud,
+    required this._backup,
+  }) {
     _onUser(auth.currentUser);
     _sub = auth.userChanges().listen(_onUser);
   }

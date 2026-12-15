@@ -42,8 +42,8 @@ class _TableState {
 class SyncEngine extends ChangeNotifier {
   SyncEngine({
     required this.uid,
-    required SharedPreferences prefs,
-    required CloudRecords cloud,
+    required this._prefs,
+    required this._cloud,
     required this.tables,
     required this.changes,
     this.suffix = '',
@@ -53,9 +53,7 @@ class SyncEngine extends ChangeNotifier {
     this.debounce = const Duration(milliseconds: 600),
     this.writeTimeout = const Duration(seconds: 45),
     this.retryAfter = const Duration(seconds: 30),
-  })  : _prefs = prefs,
-        _cloud = cloud,
-        _clock = clock ?? DateTime.now;
+  })  : _clock = clock ?? DateTime.now;
 
   final String uid;
   final List<RecordTable<Object>> tables;

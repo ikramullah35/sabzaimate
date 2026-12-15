@@ -10,16 +10,12 @@ class RecordTable<T extends Object> {
   RecordTable({
     required this.name,
     required this.storageKey,
-    required List<T> list,
-    required String Function(T) idOf,
-    required Map<String, dynamic> Function(T) toMap,
-    required T Function(Map<String, dynamic>) fromMap,
-    required Future<void> Function() onMerged,
-  })  : _list = list,
-        _idOf = idOf,
-        _toMap = toMap,
-        _fromMap = fromMap,
-        _onMerged = onMerged;
+    required this._list,
+    required this._idOf,
+    required this._toMap,
+    required this._fromMap,
+    required this._onMerged,
+  });
 
   /// Cloud collection name.
   final String name;
