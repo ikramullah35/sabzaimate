@@ -24,6 +24,10 @@ class BackupService {
   static const _version = 1;
   static const _savedKey = 'backup_saved';
   static const _undoKey = 'backup_undo';
+  static const _preSyncKey = 'backup_before_sync';
+
+  /// Records and backups are kept separately for each account.
+  String _scoped(String key) => '$key${_khata.scope}';
 
   /// Every stored list, with the parser used to reject damaged backups.
   static final Map<String, Object Function(Map<String, dynamic>)> _lists = {
@@ -38,9 +42,10 @@ class BackupService {
 
   DateTime? get savedAt => _dateOf(_savedKey);
   DateTime? get undoAt => _dateOf(_undoKey);
+  DateTime? get beforeSyncAt => _dateOf(_preSyncKey);
 
   DateTime? _dateOf(String slot) {
-    final raw = _prefs.getString(slot);
+    final raw = _prefs.getString(_scoped(slot));
     if (raw == null) return null;
     try {
       return DateTime.tryParse((jsonDecode(raw) as Map)['createdAt'] as String);
@@ -54,7 +59,7 @@ class BackupService {
   String export({required bool includePhotos}) {
     final data = <String, dynamic>{};
     for (final key in _lists.keys) {
-      final raw = _prefs.getString(key);
+      final raw = _prefs.getString(_scoped(key));
       data[key] = raw == null || raw.isEmpty ? <dynamic>[] : jsonDecode(raw);
     }
     final profile = _profile.profile.toMap()..remove('email');
@@ -71,14 +76,21 @@ class BackupService {
   Future<void> restoreSaved() => _restoreSlot(_savedKey);
   Future<void> undo() => _restoreSlot(_undoKey);
 
+  /// A copy of the records as they were before cloud sync first ran.
+  Future<void> saveBeforeSync() async {
+    if (beforeSyncAt == null) await _write(_preSyncKey);
+  }
+
+  Future<void> restoreBeforeSync() => _restoreSlot(_preSyncKey);
+
   Future<void> _write(String slot) async {
-    if (!await _prefs.setString(slot, export(includePhotos: true))) {
+    if (!await _prefs.setString(_scoped(slot), export(includePhotos: true))) {
       throw StateError('Could not write backup');
     }
   }
 
   Future<void> _restoreSlot(String slot) async {
-    final raw = _prefs.getString(slot);
+    final raw = _prefs.getString(_scoped(slot));
     if (raw == null) throw const FormatException('No backup');
     await restore(raw);
   }
@@ -106,7 +118,7 @@ class BackupService {
     // Saved first: if storage is full this throws before anything is replaced.
     await _write(_undoKey);
     for (final key in _lists.keys) {
-      await _prefs.setString(key, jsonEncode(data[key]));
+      await _prefs.setString(_scoped(key), jsonEncode(data[key]));
     }
     _reload();
     if (profile != null && _profile.isSignedIn) {
@@ -123,7 +135,7 @@ class BackupService {
   Future<void> clearRecords() async {
     await _write(_undoKey);
     for (final key in _lists.keys) {
-      await _prefs.remove(key);
+      await _prefs.remove(_scoped(key));
     }
     _reload();
   }

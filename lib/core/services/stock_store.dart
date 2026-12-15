@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/stock_item.dart';
+import '../sync/record_table.dart';
 
 class StockStore extends ChangeNotifier {
   StockStore(this._prefs) { reload(); }
@@ -11,14 +12,29 @@ class StockStore extends ChangeNotifier {
   static const String storageKey = 'stock_items';
   final List<StockItem> _items = [];
 
+  /// Added to the storage key, so each account keeps its own stock.
+  String get scope => _scope;
+  String _scope = '';
+  void useScope(String scope) {
+    if (scope == _scope) return;
+    _scope = scope;
+    reload();
+  }
+
   List<StockItem> get items => List.unmodifiable(_items..sort((a,b)=>a.name.toLowerCase().compareTo(b.name.toLowerCase())));
 
   void reload() {
-    _items..clear()..addAll(StockItem.decodeList(_prefs.getString(storageKey)));
+    _items..clear()..addAll(StockItem.decodeList(_prefs.getString('$storageKey$_scope')));
     notifyListeners();
   }
 
-  Future<void> _persist() async => _prefs.setString(storageKey, StockItem.encodeList(_items));
+  Future<bool> _persist() => _prefs.setString('$storageKey$_scope', StockItem.encodeList(_items));
+
+  /// The list that is synced with the cloud.
+  late final RecordTable<Object> table = RecordTable<StockItem>(name: 'stock', storageKey: storageKey, list: _items, idOf: (e) => e.id, toMap: (e) => e.toMap(), fromMap: StockItem.fromMap, onMerged: () async {
+    notifyListeners();
+    if (!await _persist()) throw StateError('Could not store stock');
+  });
 
   String _id() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';
 

@@ -9,6 +9,7 @@ import '../models/khata_entry.dart';
 import '../models/supplier.dart';
 import '../models/purchase_record.dart';
 import '../models/expense_record.dart';
+import '../sync/record_table.dart';
 
 class KhataStore extends ChangeNotifier {
   KhataStore(this._prefs) {
@@ -31,6 +32,15 @@ class KhataStore extends ChangeNotifier {
   final List<Map<String, dynamic>> _prices = [];
   bool _loaded = false;
 
+  /// Added to every storage key, so each account keeps its own records.
+  String get scope => _scope;
+  String _scope = '';
+  void useScope(String scope) {
+    if (scope == _scope) return;
+    _scope = scope;
+    reload();
+  }
+
   bool get isLoaded => _loaded;
   List<Customer> get customers => List.unmodifiable(_customers..sort((a,b)=>a.name.toLowerCase().compareTo(b.name.toLowerCase())));
   List<KhataEntry> get entries => List.unmodifiable(_entries..sort((a, b) => b.date.compareTo(a.date)));
@@ -42,15 +52,15 @@ class KhataStore extends ChangeNotifier {
   void reload() {
     _customers
       ..clear()
-      ..addAll(Customer.decodeList(_prefs.getString(customersKey)));
+      ..addAll(Customer.decodeList(_prefs.getString('$customersKey$_scope')));
     _entries
       ..clear()
-      ..addAll(KhataEntry.decodeList(_prefs.getString(entriesKey)));
-    _suppliers..clear()..addAll(Supplier.decodeList(_prefs.getString(suppliersKey)));
-    _purchases..clear()..addAll(PurchaseRecord.decodeList(_prefs.getString(purchasesKey)));
-    _expenses..clear()..addAll(ExpenseRecord.decodeList(_prefs.getString(expensesKey)));
+      ..addAll(KhataEntry.decodeList(_prefs.getString('$entriesKey$_scope')));
+    _suppliers..clear()..addAll(Supplier.decodeList(_prefs.getString('$suppliersKey$_scope')));
+    _purchases..clear()..addAll(PurchaseRecord.decodeList(_prefs.getString('$purchasesKey$_scope')));
+    _expenses..clear()..addAll(ExpenseRecord.decodeList(_prefs.getString('$expensesKey$_scope')));
     _prices.clear();
-    final String? p = _prefs.getString(pricesKey);
+    final String? p = _prefs.getString('$pricesKey$_scope');
     if (p != null && p.isNotEmpty) {
       try {
         final decoded = jsonDecode(p);
@@ -63,13 +73,38 @@ class KhataStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() async {
-    await _prefs.setString(customersKey, Customer.encodeList(_customers));
-    await _prefs.setString(entriesKey, KhataEntry.encodeList(_entries));
-    await _prefs.setString(suppliersKey, Supplier.encodeList(_suppliers));
-    await _prefs.setString(purchasesKey, PurchaseRecord.encodeList(_purchases));
-    await _prefs.setString(expensesKey, ExpenseRecord.encodeList(_expenses));
-    await _prefs.setString(pricesKey, jsonEncode(_prices));
+  /// Returns false when the device could not store something.
+  Future<bool> _persist() async {
+    final scope = _scope;
+    final data = {
+      customersKey: Customer.encodeList(_customers),
+      entriesKey: KhataEntry.encodeList(_entries),
+      suppliersKey: Supplier.encodeList(_suppliers),
+      purchasesKey: PurchaseRecord.encodeList(_purchases),
+      expensesKey: ExpenseRecord.encodeList(_expenses),
+      pricesKey: jsonEncode(_prices),
+    };
+    bool ok = true;
+    for (final e in data.entries) {
+      ok = await _prefs.setString('${e.key}$scope', e.value) && ok;
+    }
+    return ok;
+  }
+
+  /// The lists that are synced with the cloud.
+  late final List<RecordTable<Object>> tables = [
+    RecordTable<Customer>(name: 'customers', storageKey: customersKey, list: _customers, idOf: (e) => e.id, toMap: (e) => e.toMap(), fromMap: Customer.fromMap, onMerged: _merged),
+    RecordTable<KhataEntry>(name: 'entries', storageKey: entriesKey, list: _entries, idOf: (e) => e.id, toMap: (e) => e.toMap(), fromMap: KhataEntry.fromMap, onMerged: _merged),
+    RecordTable<Supplier>(name: 'suppliers', storageKey: suppliersKey, list: _suppliers, idOf: (e) => e.id, toMap: (e) => e.toMap(), fromMap: Supplier.fromMap, onMerged: _merged),
+    RecordTable<PurchaseRecord>(name: 'purchases', storageKey: purchasesKey, list: _purchases, idOf: (e) => e.id, toMap: (e) => e.toMap(), fromMap: PurchaseRecord.fromMap, onMerged: _merged),
+    RecordTable<ExpenseRecord>(name: 'expenses', storageKey: expensesKey, list: _expenses, idOf: (e) => e.id, toMap: (e) => e.toMap(), fromMap: ExpenseRecord.fromMap, onMerged: _merged),
+    // Prices have no id; like upsertPrice, one item name means one price.
+    RecordTable<Map<String, dynamic>>(name: 'prices', storageKey: pricesKey, list: _prices, idOf: (e) => (e['itemName'] as String? ?? '').trim().toLowerCase(), toMap: (e) => e, fromMap: Map<String, dynamic>.of, onMerged: _merged),
+  ];
+
+  Future<void> _merged() async {
+    notifyListeners();
+    if (!await _persist()) throw StateError('Could not store records');
   }
 
   String _id() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';
