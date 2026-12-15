@@ -155,7 +155,8 @@ class SyncEngine extends ChangeNotifier {
 
   void _disconnect() {
     for (final s in _subs) {
-      unawaited(s.cancel());
+      // A refused connection reports its error again when cancelled.
+      s.cancel().ignore();
     }
     _subs.clear();
     for (final t in _state.values) {
