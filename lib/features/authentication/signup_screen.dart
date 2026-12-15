@@ -3,6 +3,7 @@
 import '../../core/constants/app_strings.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../core/services/firebase_email_auth_service.dart';
+import '../../core/services/lang_controller.dart';
 import '../../core/utils/validators.dart';
 import '../../shared/widgets/fade_slide_in.dart';
 import 'widgets/account_prompt.dart';
@@ -52,7 +53,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void _showError(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(tr(context, message))));
   }
 
   Future<void> _submit() async {
@@ -67,7 +68,19 @@ class _SignupScreenState extends State<SignupScreen> {
         email: _emailController.text,
         password: _passwordController.text,
       );
+      Object? emailError;
+      try {
+        await _authService.resendEmailVerification();
+      } catch (e) {
+        emailError = e;
+      }
       if (!mounted) return;
+      if (emailError != null) {
+        _showError(
+          '${tr(context, 'Account created, but the verification email was not sent.')} '
+          '${tr(context, FirebaseEmailAuthService.messageForError(emailError))}',
+        );
+      }
       Navigator.of(context).pushNamedAndRemoveUntil(
         AppRoutes.verifyEmail,
         (route) => false,
@@ -84,7 +97,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void _showGoogleNotice() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(AppStrings.demoGoogleNotice)));
+      ..showSnackBar(const SnackBar(content: TrText(AppStrings.demoGoogleNotice)));
   }
 
   void _openLogin() {
@@ -123,7 +136,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   controller: _emailController,
                   fieldKey: const Key('signupEmailField'),
                   label: 'Email Address',
-                  hint: 'e.g. ali@example.com',
+                  hint: 'ali@example.com',
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const <String>[AutofillHints.email],

@@ -9,6 +9,9 @@ class FirebaseEmailAuthService {
   Stream<User?> authStateChanges() => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
 
+  /// Creates the account. The verification email is sent separately with
+  /// [resendEmailVerification], so a failed email is not mistaken for a
+  /// failed signup.
   Future<UserCredential> signUp({
     required String name,
     required String email,
@@ -18,8 +21,12 @@ class FirebaseEmailAuthService {
       email: email.trim(),
       password: password,
     );
-    await credential.user?.updateDisplayName(name.trim());
-    await credential.user?.sendEmailVerification();
+    try {
+      await credential.user?.updateDisplayName(name.trim());
+    } on FirebaseAuthException {
+      // The account already exists at this point; a missing display name must
+      // not block the user from continuing.
+    }
     return credential;
   }
 
@@ -39,7 +46,10 @@ class FirebaseEmailAuthService {
 
   Future<void> resendEmailVerification() async {
     final User? user = _auth.currentUser;
-    if (user != null && !user.emailVerified) {
+    if (user == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
+    }
+    if (!user.emailVerified) {
       await user.sendEmailVerification();
     }
   }
@@ -48,6 +58,40 @@ class FirebaseEmailAuthService {
     final User? user = _auth.currentUser;
     await user?.reload();
     return _auth.currentUser;
+  }
+
+  Future<User> _reauthenticate(String currentPassword) async {
+    final User? user = _auth.currentUser;
+    final String? email = user?.email;
+    if (user == null || email == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: currentPassword),
+    );
+    return user;
+  }
+
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final User user = await _reauthenticate(currentPassword);
+    await user.updatePassword(newPassword);
+  }
+
+  /// Emails a link to [newEmail]. The login email only changes once the link
+  /// is opened.
+  Future<void> requestEmailChange({
+    required String currentPassword,
+    required String newEmail,
+  }) async {
+    final User user = await _reauthenticate(currentPassword);
+    await user.verifyBeforeUpdateEmail(newEmail.trim());
+  }
+
+  Future<void> updateDisplayName(String name) async {
+    await _auth.currentUser?.updateDisplayName(name.trim());
   }
 
   Future<void> signOut() => _auth.signOut();
@@ -76,6 +120,8 @@ class FirebaseEmailAuthService {
         return 'Network error. Check your connection and try again.';
       case 'operation-not-allowed':
         return 'Email/password sign-in is not enabled in Firebase Console.';
+      case 'no-current-user':
+        return 'Your session has expired. Please log in again.';
       case 'expired-action-code':
         return 'This verification link has expired. Please request a new one.';
       case 'invalid-action-code':

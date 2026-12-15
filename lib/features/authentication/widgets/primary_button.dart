@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/lang_controller.dart';
 
 /// Full-width primary action button with loading and disabled states.
 class PrimaryButton extends StatelessWidget {
@@ -27,7 +28,7 @@ class PrimaryButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: canTap,
-      label: label,
+      label: tr(context, label),
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
         opacity: enabled ? 1 : 0.55,
@@ -77,7 +78,7 @@ class PrimaryButton extends StatelessWidget {
                                   ),
                                 ),
                               )
-                            : Text(
+                            : TrText(
                                 label,
                                 key: const ValueKey<String>('label'),
                                 textAlign: TextAlign.center,

@@ -1,10 +1,21 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_app/core/navigation/app_routes.dart';
 import 'package:my_app/core/services/firebase_email_auth_service.dart';
+import 'package:my_app/features/authentication/email_verification_screen.dart';
 import 'package:my_app/features/authentication/login_screen.dart';
 import 'package:my_app/features/authentication/signup_screen.dart';
+
+class _EmailFailsService extends FirebaseEmailAuthService {
+  _EmailFailsService() : super(auth: MockFirebaseAuth());
+
+  @override
+  Future<void> resendEmailVerification() async {
+    throw FirebaseAuthException(code: 'too-many-requests');
+  }
+}
 
 FirebaseEmailAuthService _mockService({MockUser? user}) {
   return FirebaseEmailAuthService(
@@ -42,6 +53,78 @@ Widget _wrapWithNav(Widget Function(BuildContext) builder) {
 }
 
 void main() {
+  testWidgets('can log in after leaving the verification screen',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final FirebaseEmailAuthService service = _mockService(
+      user: MockUser(uid: 'uid1', email: 'ali@example.com'),
+    );
+    Route<void> route(RouteSettings s) => MaterialPageRoute<void>(
+          settings: s,
+          builder: (BuildContext ctx) => switch (s.name) {
+            AppRoutes.verifyEmail => EmailVerificationScreen(
+                email: 'ali@example.com', authService: service),
+            AppRoutes.login => LoginScreen(authService: service),
+            _ => Scaffold(
+                body: TextButton(
+                  onPressed: () => Navigator.of(ctx).pushNamed(AppRoutes.login),
+                  child: const Text('Gate'),
+                ),
+              ),
+          },
+        );
+    await tester.pumpWidget(MaterialApp(
+      onGenerateRoute: route,
+      // Same stack as after signup: verification is the only route.
+      onGenerateInitialRoutes: (_) => <Route<void>>[
+        route(const RouteSettings(name: AppRoutes.verifyEmail)),
+      ],
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Use a different account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gate'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('loginEmailField')), 'ali@example.com');
+    await tester.enterText(find.byKey(const Key('loginPasswordField')), 'Secret123');
+    await tester.tap(find.text('Login').first);
+    await tester.pumpAndSettle();
+
+    expect(service.currentUser, isNotNull);
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.text('Gate'), findsOneWidget);
+  });
+
+  test('resend reports an error when nobody is signed in', () {
+    expect(
+      _mockService().resendEmailVerification(),
+      throwsA(isA<FirebaseAuthException>()),
+    );
+  });
+
+  testWidgets('signup continues and warns when the email cannot be sent',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_wrapWithNav(
+      (_) => SignupScreen(authService: _EmailFailsService()),
+    ));
+    await tester.tap(find.text('Open Screen'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('signupNameField')), 'Ali Khan');
+    await tester.enterText(find.byKey(const Key('signupEmailField')), 'ali@example.com');
+    await tester.enterText(find.byKey(const Key('signupPasswordField')), 'Secret123');
+    await tester.enterText(find.byKey(const Key('signupConfirmField')), 'Secret123');
+    await tester.tap(find.text('Create Account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verify Email Screen'), findsOneWidget);
+    expect(find.textContaining('verification email was not sent'), findsOneWidget);
+  });
+
   // ── LoginScreen ──────────────────────────────────────────────────────────
 
   group('LoginScreen', () {

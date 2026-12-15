@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/navigation/app_routes.dart';
+import '../../core/services/lang_controller.dart';
+import '../../shared/widgets/language_button.dart';
 import '../../shared/widgets/sabzimate_logo.dart';
 import '../../shared/widgets/vegetable_market_illustration.dart';
 import '../authentication/widgets/account_prompt.dart';
@@ -63,7 +65,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _animated(0, const Align(alignment: Alignment.centerLeft, child: SabziMateLogo(markSize: 42, wordmarkSize: 24))),
+                      _animated(0, const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: SabziMateLogo(markSize: 42, wordmarkSize: 24))),
+                        LanguageButton(),
+                      ])),
                       const SizedBox(height: 14),
                       _animated(1, Container(
                         padding: const EdgeInsets.all(10),
@@ -75,18 +80,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                         child: const ClipRRect(borderRadius: BorderRadius.all(Radius.circular(20)), child: SizedBox(height: 210, child: VegetableMarketIllustration())),
                       )),
                       const SizedBox(height: 18),
-                      _animated(2, Text(AppStrings.tagline.toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1.1, color: AppColors.primary))),
+                      _animated(2, Text(tr(context, AppStrings.tagline).toUpperCase(), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppColors.primary))),
                       const SizedBox(height: 8),
-                      _animated(3, Text(AppStrings.welcomeHeading, textAlign: TextAlign.center, style: textTheme.displaySmall?.copyWith(fontSize: 30))),
+                      _animated(3, TrText(AppStrings.welcomeHeading, textAlign: TextAlign.center, style: textTheme.displaySmall?.copyWith(fontSize: 30))),
                       const SizedBox(height: 10),
-                      _animated(4, Text(AppStrings.welcomeSubtitle, textAlign: TextAlign.center, style: textTheme.bodyMedium?.copyWith(fontSize: 14.5, height: 1.55))),
+                      _animated(4, TrText(AppStrings.welcomeSubtitle, textAlign: TextAlign.center, style: textTheme.bodyMedium?.copyWith(fontSize: 14.5, height: 1.55))),
                       const SizedBox(height: 18),
                       _animated(5, _BenefitsCard()),
                       const SizedBox(height: 20),
                       _animated(6, FilledButton.icon(
                         onPressed: () => Navigator.of(context).pushNamed(AppRoutes.signup),
                         icon: const Icon(Icons.arrow_forward_rounded),
-                        label: const Text(AppStrings.getStarted),
+                        label: const TrText(AppStrings.getStarted),
                       )),
                       const SizedBox(height: 6),
                       _animated(7, AccountPrompt(question: AppStrings.alreadyHaveAccount, actionLabel: AppStrings.login, onPressed: () => Navigator.of(context).pushNamed(AppRoutes.login))),
@@ -133,9 +138,9 @@ class _BenefitTile extends StatelessWidget {
         Container(width: 38, height: 38, decoration: BoxDecoration(color: AppColors.lightGreen, borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: AppColors.primary, size: 20)),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          TrText(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           const SizedBox(height: 2),
-          Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+          TrText(subtitle, style: Theme.of(context).textTheme.bodySmall),
         ])),
       ]),
     );

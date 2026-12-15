@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/app_theme.dart';
 
 /// Shared scaffold for the Sign Up, Login and OTP screens.
 ///
@@ -20,7 +21,10 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    // The sign-in artwork is light-only, so it keeps the light theme.
+    return Theme(
+      data: AppTheme.light,
+      child: Scaffold(
       backgroundColor: AppColors.background,
       resizeToAvoidBottomInset: true,
       body: Stack(
@@ -72,6 +76,7 @@ class AuthScaffold extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

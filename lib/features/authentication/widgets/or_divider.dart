@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/services/lang_controller.dart';
 
 /// A simple "OR" separator between primary and social actions.
 class OrDivider extends StatelessWidget {
@@ -14,12 +15,11 @@ class OrDivider extends StatelessWidget {
         const Expanded(child: Divider()),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
+          child: TrText(
             AppStrings.orDivider,
             style: const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
               color: AppColors.faintText,
             ),
           ),

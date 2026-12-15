@@ -38,5 +38,9 @@ flutter_native_splash:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: NotoNaskhArabic
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic.ttf
 
 

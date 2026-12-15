@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/lang_controller.dart';
 
 /// Google sign-in button. UI only until real authentication is configured.
 class SocialLoginButton extends StatelessWidget {
@@ -38,7 +39,7 @@ class SocialLoginButton extends StatelessWidget {
             const GoogleGlyph(size: 20),
             const SizedBox(width: 12),
             Flexible(
-              child: Text(
+              child: TrText(
                 label,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services/lang_controller.dart';
 import '../authentication/auth_gate.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -215,7 +216,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                             position: _taglineSlide,
                             child: FadeTransition(
                               opacity: _taglineFade,
-                              child: Text(
+                              child: TrText(
                                 'Your Daily Khata, Made Simple.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(

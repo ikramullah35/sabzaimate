@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/lang_controller.dart';
 
 /// "Already have an account? Login" / "Don't have an account? Sign Up" prompt.
 class AccountPrompt extends StatelessWidget {
@@ -23,7 +24,7 @@ class AccountPrompt extends StatelessWidget {
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
+        TrText(
           question,
           style: TextStyle(
             fontSize: compact ? 13 : 14,
@@ -42,7 +43,7 @@ class AccountPrompt extends StatelessWidget {
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
           ),
-          child: Text(
+          child: TrText(
             actionLabel,
             style: TextStyle(
               fontSize: compact ? 13.5 : 14.5,

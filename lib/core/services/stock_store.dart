@@ -6,19 +6,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/stock_item.dart';
 
 class StockStore extends ChangeNotifier {
-  StockStore(this._prefs) { _load(); }
+  StockStore(this._prefs) { reload(); }
   final SharedPreferences _prefs;
-  static const String _key = 'stock_items';
+  static const String storageKey = 'stock_items';
   final List<StockItem> _items = [];
 
   List<StockItem> get items => List.unmodifiable(_items..sort((a,b)=>a.name.toLowerCase().compareTo(b.name.toLowerCase())));
 
-  void _load() {
-    _items..clear()..addAll(StockItem.decodeList(_prefs.getString(_key)));
+  void reload() {
+    _items..clear()..addAll(StockItem.decodeList(_prefs.getString(storageKey)));
     notifyListeners();
   }
 
-  Future<void> _persist() async => _prefs.setString(_key, StockItem.encodeList(_items));
+  Future<void> _persist() async => _prefs.setString(storageKey, StockItem.encodeList(_items));
 
   String _id() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';
 

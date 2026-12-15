@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/lang_controller.dart';
 
 /// Labelled, rounded text field used by every auth form.
 class CustomTextField extends StatelessWidget {
@@ -49,20 +50,24 @@ class CustomTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        TrText(
           label,
           style: const TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.w700,
             color: AppColors.darkText,
-            letterSpacing: 0.1,
           ),
         ),
         const SizedBox(height: 8),
         TextFormField(
           key: fieldKey,
           controller: controller,
-          validator: validator,
+          validator: validator == null
+              ? null
+              : (value) {
+                  final String? error = validator!(value);
+                  return error == null ? null : tr(context, error);
+                },
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           inputFormatters: inputFormatters,
@@ -73,6 +78,8 @@ class CustomTextField extends StatelessWidget {
           enabled: enabled,
           maxLines: maxLines,
           obscureText: obscureText,
+          // Emails and passwords read left to right in every language.
+          textDirection: obscureText || keyboardType == TextInputType.emailAddress ? TextDirection.ltr : null,
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -81,7 +88,8 @@ class CustomTextField extends StatelessWidget {
           cursorColor: AppColors.primary,
           cursorWidth: 1.6,
           decoration: InputDecoration(
-            hintText: hint,
+            errorMaxLines: 2,
+            hintText: tr(context, hint),
             prefixIcon: prefixIcon,
             prefixIconConstraints: prefixIcon == null
                 ? null

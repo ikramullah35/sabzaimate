@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/services/app_settings.dart';
 import '../../core/services/gemini_voice_parser.dart';
+import '../../core/services/lang_controller.dart';
 import '../../core/services/voice_command_parser.dart';
 import '../../core/services/voice_service.dart';
+import '../../core/utils/formatters.dart';
 
 enum _VState { idle, listening, partial, processing, result, error }
 
@@ -57,7 +59,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     final ok = await _voice.initialize();
     if (!mounted) return;
     if (!ok) {
-      setState(() { _state = _VState.error; _errorMsg = 'مائیکروفون کی اجازت دیں\nGrant microphone permission'; });
+      setState(() { _state = _VState.error; _errorMsg = 'Grant microphone permission'; });
       return;
     }
 
@@ -68,7 +70,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
           setState(() { _state = _VState.partial; _partial = words; });
         } else {
           if (words.trim().isEmpty) {
-            if (mounted) setState(() { _state = _VState.error; _errorMsg = 'آواز نہیں سنائی دی\nNo speech detected'; });
+            if (mounted) setState(() { _state = _VState.error; _errorMsg = 'No speech detected — try again'; });
             return;
           }
           setState(() { _state = _VState.processing; _final = words; });
@@ -86,7 +88,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
             setState(() { _state = _VState.processing; _final = text; });
             _process(text); // ignore: discarded_futures
           } else {
-            setState(() { _state = _VState.error; _errorMsg = 'آواز نہیں سنائی دی\nNo speech detected — try again'; });
+            setState(() { _state = _VState.error; _errorMsg = 'No speech detected — try again'; });
           }
         }
       },
@@ -195,26 +197,26 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     String sub;
     switch (_state) {
       case _VState.idle:
-        title = 'تیار ہے | Ready'; sub = 'مائیکروفون بٹن دبائیں';
+        title = 'Ready'; sub = 'Press the microphone button';
       case _VState.listening:
-        title = 'سن رہا ہوں | Listening...'; sub = 'اردو، رومن اردو یا انگریزی میں بولیں';
+        title = 'Listening...'; sub = 'Speak in Urdu, Roman Urdu or English';
       case _VState.partial:
-        title = _partial.isNotEmpty ? _partial : 'سن رہا ہوں...';
-        sub = 'جاری رکھیں...';
+        title = _partial.isNotEmpty ? _partial : 'Listening...';
+        sub = 'Keep going...';
       case _VState.processing:
-        title = 'سمجھ رہا ہوں | Processing...'; sub = '"$_final"';
+        title = 'Processing...'; sub = '"$_final"';
       case _VState.result:
-        title = _intent?.isKnown == true ? 'سمجھ آ گیا | Got it!' : 'سمجھ نہیں آیا | Not understood';
+        title = _intent?.isKnown == true ? 'Got it!' : 'Not understood';
         sub = '"${_final.isNotEmpty ? _final : (_intent?.rawText ?? '')}"';
       case _VState.error:
-        title = 'مسئلہ | Error'; sub = _errorMsg.isNotEmpty ? _errorMsg : 'مائیکروفون دستیاب نہیں\nMicrophone unavailable';
+        title = 'Error'; sub = _errorMsg.isNotEmpty ? _errorMsg : 'Microphone unavailable';
     }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(children: [
-        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF202B25)), textAlign: TextAlign.center),
+        TrText(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface), textAlign: TextAlign.center),
         const SizedBox(height: 6),
-        Text(sub, style: const TextStyle(fontSize: 13, color: Color(0xFF6B7A71)), textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis),
+        TrText(sub, style: const TextStyle(fontSize: 13, color: Color(0xFF6B7A71)), textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis),
       ]),
     );
   }
@@ -237,27 +239,52 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
             Icon(intent.isKnown ? Icons.check_circle_rounded : Icons.warning_amber_rounded,
                 color: intent.isKnown ? AppColors.primary : const Color(0xFFE07A2F), size: 18),
             const SizedBox(width: 8),
-            Text(intent.isKnown ? _actionLabel(intent.action) : 'ناقابل شناخت | Not recognised',
+            TrText(intent.isKnown ? _actionLabel(intent.action) : 'Not recognised',
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14,
                     color: intent.isKnown ? AppColors.primaryDark : const Color(0xFFE07A2F))),
           ]),
           const SizedBox(height: 10),
-          Text(intent.displayText, style: const TextStyle(fontSize: 15, height: 1.6, color: Color(0xFF202B25))),
+          Text(_summary(intent), style: TextStyle(fontSize: 15, height: 1.6, color: Theme.of(context).colorScheme.onSurface)),
         ]),
       ),
     );
   }
 
+  /// The parser describes commands in Urdu only, so other languages build the
+  /// same summary from the recognised fields.
+  String _summary(VoiceIntent intent) {
+    final mode = LangScope.modeOf(context);
+    if (mode == 'ur') return intent.displayText;
+    final String en;
+    if (!intent.isKnown) {
+      en = 'Try: "5 kg potato 100 rupees" or "500 rupees expense"';
+    } else {
+      final f = intent.fields;
+      double? number(String key) => (f[key] as num?)?.toDouble();
+      final qty = number('qty');
+      final rate = number('rate');
+      final amount = number('amount') ?? number('total');
+      en = [
+        if (f['title'] != null) '${f['title']}',
+        if (f['item'] != null || qty != null) [if (qty != null) fmtQty(qty), f['unit'] ?? '', f['item'] ?? ''].join(' ').trim(),
+        if (rate != null) 'Rate: ${fmtPkr(context, rate)}',
+        if (amount != null) 'Amount: ${fmtPkr(context, amount)}',
+        if (f.isEmpty) _actionLabel(intent.action),
+      ].join('\n');
+    }
+    return mode == 'both' ? '$en\n${intent.displayText}' : en;
+  }
+
   String _actionLabel(String action) {
     switch (action) {
-      case 'addSale': return '📦 فروخت | Sale';
-      case 'addUdhar': return '📋 ادھار | Udhar';
-      case 'addPayment': return '💵 ادائیگی | Payment';
-      case 'addWaste': return '🗑️ ویسٹ | Waste';
-      case 'addExpense': return '💰 خرچہ | Expense';
-      case 'addCustomer': return '👤 کسٹمر | Customer';
-      case 'addPurchase': return '🛒 خرید | Purchase';
-      default: return '❓ نامعلوم | Unknown';
+      case 'addSale': return 'Sale';
+      case 'addUdhar': return 'Udhar';
+      case 'addPayment': return 'Payment';
+      case 'addWaste': return 'Waste';
+      case 'addExpense': return 'Expense';
+      case 'addCustomer': return 'Customer';
+      case 'addPurchase': return 'Purchase';
+      default: return 'Unknown';
     }
   }
 
@@ -266,12 +293,12 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh_rounded), label: const Text('دوبارہ | Retry'))),
+          Expanded(child: OutlinedButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh_rounded), label: const TrText('Retry'))),
           const SizedBox(width: 12),
           Expanded(flex: 2, child: FilledButton.icon(
             onPressed: _confirm,
             icon: const Icon(Icons.check_rounded),
-            label: const Text('تصدیق | Confirm'),
+            label: const TrText('Confirm'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
           )),
         ]),
@@ -282,9 +309,9 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
-          Expanded(child: OutlinedButton(onPressed: _cancel, child: const Text('رد | Cancel'))),
+          Expanded(child: OutlinedButton(onPressed: _cancel, child: const TrText('Cancel'))),
           const SizedBox(width: 12),
-          Expanded(child: FilledButton.icon(onPressed: _retry, icon: const Icon(Icons.mic_rounded), label: const Text('دوبارہ | Retry'))),
+          Expanded(child: FilledButton.icon(onPressed: _retry, icon: const Icon(Icons.mic_rounded), label: const TrText('Retry'))),
         ]),
       );
     }
@@ -293,12 +320,12 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Row(children: [
-          Expanded(child: OutlinedButton(onPressed: _cancel, child: const Text('بند | Close'))),
+          Expanded(child: OutlinedButton(onPressed: _cancel, child: const TrText('Close'))),
           const SizedBox(width: 12),
           Expanded(child: FilledButton.icon(
             onPressed: () { _voice.reinitialize(); _retry(); },
             icon: const Icon(Icons.mic_rounded),
-            label: const Text('دوبارہ | Retry'),
+            label: const TrText('Retry'),
           )),
         ]),
       );
@@ -307,21 +334,21 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     // Listening or processing
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: OutlinedButton.icon(onPressed: _cancel, icon: const Icon(Icons.stop_rounded), label: const Text('روکیں | Stop')),
+      child: OutlinedButton.icon(onPressed: _cancel, icon: const Icon(Icons.stop_rounded), label: const TrText('Stop')),
     );
   }
 }
 
 /// Compact mic button that opens VoiceSheet and returns a VoiceIntent.
 class VoiceMicButton extends StatelessWidget {
-  const VoiceMicButton({super.key, required this.onIntent, this.tooltip = 'آواز سے کمانڈ | Voice Command'});
+  const VoiceMicButton({super.key, required this.onIntent, this.tooltip = 'Voice Command'});
   final void Function(VoiceIntent) onIntent;
   final String tooltip;
 
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: tooltip,
+      message: tr(context, tooltip),
       child: Material(
         color: AppColors.lightGreen,
         shape: const CircleBorder(),

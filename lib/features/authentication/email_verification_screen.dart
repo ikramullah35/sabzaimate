@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../core/services/firebase_email_auth_service.dart';
+import '../../core/services/lang_controller.dart';
+import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/fade_slide_in.dart';
 import '../../shared/widgets/sabzimate_logo.dart';
 import 'widgets/primary_button.dart';
@@ -27,7 +29,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   int _cooldown = 0;
   Timer? _timer;
 
-  String get _email => widget.email ?? _auth.currentUser?.email ?? 'your email address';
+  String? get _email => widget.email ?? _auth.currentUser?.email;
 
   @override
   void initState() {
@@ -62,7 +64,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(message),
+        content: Text(tr(context, message)),
         backgroundColor: error ? AppColors.error : AppColors.primaryDark,
       ));
   }
@@ -106,13 +108,19 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   Future<void> _logout() async {
     await _auth.signOut();
     if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
+    // Return to the AuthGate: it must be the bottom route, because LoginScreen
+    // pops back to it after a successful login.
+    Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.welcome, (route) => false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    return Scaffold(
+    final ThemeData light = AppTheme.light;
+    final TextTheme text = light.textTheme;
+    // Light-only design, like the other sign-in screens.
+    return Theme(
+      data: light,
+      child: Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Center(
@@ -143,7 +151,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                         child: const Icon(Icons.mark_email_read_rounded, color: AppColors.primary, size: 44),
                       ),
                       const SizedBox(height: 20),
-                      Text('Verify Your Email', style: text.headlineSmall, textAlign: TextAlign.center),
+                      TrText('Verify Your Email', style: text.headlineSmall, textAlign: TextAlign.center),
                       const SizedBox(height: 10),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -151,16 +159,16 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_circle_rounded, color: AppColors.primary, size: 18),
+                            Icon(Icons.info_rounded, color: AppColors.primary, size: 18),
                             SizedBox(width: 8),
-                            Flexible(child: Text('Verification email sent successfully!', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w700, fontSize: 13))),
+                            Flexible(child: TrText('Email verification required', style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w700, fontSize: 13))),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Text(_email, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.darkText)),
+                      Text(_email == null ? tr(context, 'your email address') : ltr(_email!), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.darkText)),
                       const SizedBox(height: 10),
-                      Text(
+                      TrText(
                         'Please check your inbox and click the verification link to activate your SabziMate account.',
                         textAlign: TextAlign.center,
                         style: text.bodyMedium?.copyWith(height: 1.6),
@@ -178,16 +186,16 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                         icon: _resending
                             ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.refresh_rounded),
-                        label: Text(_cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend Verification Email'),
+                        label: Text(_cooldown > 0 ? tr(context, 'Resend in {n}s', args: {'n': _cooldown}) : tr(context, 'Resend Verification Email')),
                       ),
                       const SizedBox(height: 10),
                       TextButton.icon(
                         onPressed: _checking ? null : _logout,
                         icon: const Icon(Icons.logout_rounded, size: 18),
-                        label: const Text('Use a different account'),
+                        label: const TrText('Use a different account'),
                       ),
                       const SizedBox(height: 8),
-                      Text(
+                      TrText(
                         "Didn't get it? Check your spam/junk folder or try resending.",
                         textAlign: TextAlign.center,
                         style: text.bodySmall?.copyWith(color: AppColors.faintText),
@@ -199,6 +207,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -12,16 +12,16 @@ import '../models/expense_record.dart';
 
 class KhataStore extends ChangeNotifier {
   KhataStore(this._prefs) {
-    _load();
+    reload();
   }
 
   final SharedPreferences _prefs;
-  static const String _customersKey = 'khata_customers';
-  static const String _entriesKey = 'khata_entries';
-  static const String _suppliersKey = 'khata_suppliers';
-  static const String _purchasesKey = 'khata_purchases';
-  static const String _expensesKey = 'khata_expenses';
-  static const String _pricesKey = 'khata_prices';
+  static const String customersKey = 'khata_customers';
+  static const String entriesKey = 'khata_entries';
+  static const String suppliersKey = 'khata_suppliers';
+  static const String purchasesKey = 'khata_purchases';
+  static const String expensesKey = 'khata_expenses';
+  static const String pricesKey = 'khata_prices';
 
   final List<Customer> _customers = [];
   final List<KhataEntry> _entries = [];
@@ -39,18 +39,18 @@ class KhataStore extends ChangeNotifier {
   List<ExpenseRecord> get expenses => List.unmodifiable(_expenses..sort((a,b)=>b.date.compareTo(a.date)));
   List<Map<String, dynamic>> get prices => List.unmodifiable(_prices);
 
-  void _load() {
+  void reload() {
     _customers
       ..clear()
-      ..addAll(Customer.decodeList(_prefs.getString(_customersKey)));
+      ..addAll(Customer.decodeList(_prefs.getString(customersKey)));
     _entries
       ..clear()
-      ..addAll(KhataEntry.decodeList(_prefs.getString(_entriesKey)));
-    _suppliers..clear()..addAll(Supplier.decodeList(_prefs.getString(_suppliersKey)));
-    _purchases..clear()..addAll(PurchaseRecord.decodeList(_prefs.getString(_purchasesKey)));
-    _expenses..clear()..addAll(ExpenseRecord.decodeList(_prefs.getString(_expensesKey)));
+      ..addAll(KhataEntry.decodeList(_prefs.getString(entriesKey)));
+    _suppliers..clear()..addAll(Supplier.decodeList(_prefs.getString(suppliersKey)));
+    _purchases..clear()..addAll(PurchaseRecord.decodeList(_prefs.getString(purchasesKey)));
+    _expenses..clear()..addAll(ExpenseRecord.decodeList(_prefs.getString(expensesKey)));
     _prices.clear();
-    final String? p = _prefs.getString(_pricesKey);
+    final String? p = _prefs.getString(pricesKey);
     if (p != null && p.isNotEmpty) {
       try {
         final decoded = jsonDecode(p);
@@ -64,12 +64,12 @@ class KhataStore extends ChangeNotifier {
   }
 
   Future<void> _persist() async {
-    await _prefs.setString(_customersKey, Customer.encodeList(_customers));
-    await _prefs.setString(_entriesKey, KhataEntry.encodeList(_entries));
-    await _prefs.setString(_suppliersKey, Supplier.encodeList(_suppliers));
-    await _prefs.setString(_purchasesKey, PurchaseRecord.encodeList(_purchases));
-    await _prefs.setString(_expensesKey, ExpenseRecord.encodeList(_expenses));
-    await _prefs.setString(_pricesKey, jsonEncode(_prices));
+    await _prefs.setString(customersKey, Customer.encodeList(_customers));
+    await _prefs.setString(entriesKey, KhataEntry.encodeList(_entries));
+    await _prefs.setString(suppliersKey, Supplier.encodeList(_suppliers));
+    await _prefs.setString(purchasesKey, PurchaseRecord.encodeList(_purchases));
+    await _prefs.setString(expensesKey, ExpenseRecord.encodeList(_expenses));
+    await _prefs.setString(pricesKey, jsonEncode(_prices));
   }
 
   String _id() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/services/lang_controller.dart';
 import '../../../shared/widgets/sabzimate_logo.dart';
 
 /// Centered logo + title + subtitle used by the auth screens.
@@ -28,13 +29,13 @@ class AuthHeader extends StatelessWidget {
           wordmarkSize: effectiveMarkSize * 0.58,
         ),
         SizedBox(height: screenWidth < 360 ? 18 : 24),
-        Text(
+        TrText(
           title,
           textAlign: TextAlign.center,
           style: textTheme.headlineMedium,
         ),
         const SizedBox(height: 8),
-        Text(
+        TrText(
           subtitle,
           textAlign: TextAlign.center,
           style: textTheme.bodyMedium?.copyWith(

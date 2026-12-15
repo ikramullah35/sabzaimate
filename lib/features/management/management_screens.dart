@@ -5,6 +5,8 @@ import '../../core/models/khata_entry.dart';
 import '../../core/models/supplier.dart';
 import '../../core/services/app_scope.dart';
 import '../../core/services/khata_store.dart';
+import '../../core/services/lang_controller.dart';
+import '../../core/utils/formatters.dart';
 import '../home/home_screen.dart';
 
 // ---------------------------------------------------------------------------
@@ -37,12 +39,12 @@ class _Page extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
+                    child: TrText(
                       subtitle,
                       style: const TextStyle(color: Color(0xFF6B7A71)),
                     ),
                   ),
-                  ?action,
+                  if (action != null) Flexible(child: action!),
                 ],
               ),
               const SizedBox(height: 14),
@@ -109,19 +111,19 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 42, color: AppColors.primary),
             const SizedBox(height: 10),
-            Text(
+            TrText(
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
-            Text(
+            TrText(
               subtitle,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
@@ -135,8 +137,8 @@ class _Empty extends StatelessWidget {
 
 Widget _dismissBackground() => Builder(
       builder: (context) => Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
+        alignment: AlignmentDirectional.centerEnd,
+        padding: const EdgeInsetsDirectional.only(end: 20),
         decoration: BoxDecoration(
           color: Colors.red.shade50,
           borderRadius: BorderRadius.circular(18),
@@ -159,19 +161,20 @@ class PurchasesScreen extends StatelessWidget {
     return _Page(
       title: 'Purchases',
       subtitle: 'Track vegetables purchased from suppliers.',
-      action: Row(
-        mainAxisSize: MainAxisSize.min,
+      action: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: 8,
+        runSpacing: 8,
         children: [
           OutlinedButton.icon(
             onPressed: () => _showAddSupplier(context, store),
             icon: const Icon(Icons.person_add_outlined, size: 18),
-            label: const Text('Supplier'),
+            label: const TrText('Supplier'),
           ),
-          const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: () => _showAddPurchase(context, store),
             icon: const Icon(Icons.add),
-            label: const Text('Add'),
+            label: const TrText('Add'),
           ),
         ],
       ),
@@ -201,11 +204,11 @@ class PurchasesScreen extends StatelessWidget {
                     child: ListTile(
                       leading: const _IconBox(icon: Icons.shopping_bag_outlined),
                       title: Text(
-                        '${p.itemName} • ${s?.name ?? 'Supplier'}',
+                        '${p.itemName} • ${s?.name ?? tr(context, 'Supplier')}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
-                        '${p.quantity.toStringAsFixed(p.quantity % 1 == 0 ? 0 : 1)} ${p.unit} × ${fmtPkr(p.unitPrice)}\n${fmtDateTime(p.date)}',
+                        '${fmtQty(p.quantity)} ${tr(context, p.unit)} × ${fmtPkr(context, p.unitPrice)}\n${fmtDateTime(context, p.date)}',
                       ),
                       isThreeLine: true,
                       trailing: Column(
@@ -213,11 +216,10 @@ class PurchasesScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            fmtPkr(p.totalAmount),
+                            fmtPkr(context, p.totalAmount),
                             style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
                           ),
-                          Text(
-                            p.paymentStatus,
+                          TrText(p.paymentStatus,
                             style: TextStyle(
                               fontSize: 11,
                               color: p.remaining > 0 ? const Color(0xFFE07A2F) : AppColors.primary,
@@ -261,28 +263,29 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
         double total() =>
             (double.tryParse(qty.text.trim()) ?? 0) * (double.tryParse(price.text.trim()) ?? 0);
         return AlertDialog(
-          title: const Text('Add Purchase'),
+          title: const TrText('Add Purchase'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: supplierId,
-                  decoration: const InputDecoration(labelText: 'Supplier'),
+                  decoration: const InputDecoration(label: TrLabel('Supplier')),
                   items: store.suppliers
                       .map((s) => DropdownMenuItem<String>(value: s.id, child: Text(s.name)))
                       .toList(),
                   onChanged: (v) => setD(() => supplierId = v ?? supplierId),
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: item, decoration: const InputDecoration(labelText: 'Item name *')),
+                TextField(controller: item, decoration: const InputDecoration(label: TrLabel('Item name *'))),
                 const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: qty,
-                        decoration: const InputDecoration(labelText: 'Quantity'),
+                        decoration: const InputDecoration(label: TrLabel('Quantity')),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         onChanged: (_) => setD(() {}),
                       ),
@@ -290,10 +293,11 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: unit,
-                        decoration: const InputDecoration(labelText: 'Unit'),
+                        decoration: const InputDecoration(label: TrLabel('Unit')),
                         items: const ['kg', 'g', 'man', 'dozen', 'piece', 'bundle']
-                            .map((u) => DropdownMenuItem<String>(value: u, child: Text(u)))
+                            .map((u) => DropdownMenuItem<String>(value: u, child: TrText(u)))
                             .toList(),
                         onChanged: (v) => setD(() => unit = v ?? unit),
                       ),
@@ -303,26 +307,26 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
                 const SizedBox(height: 10),
                 TextField(
                   controller: price,
-                  decoration: const InputDecoration(labelText: 'Purchase price per unit (PKR)'),
+                  decoration: const InputDecoration(label: TrLabel('Purchase price per unit ({cur})')),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   onChanged: (_) => setD(() {}),
                 ),
                 const SizedBox(height: 10),
                 Align(
-                  alignment: Alignment.centerLeft,
+                  alignment: AlignmentDirectional.centerStart,
                   child: Text(
-                    'Total: ${fmtPkr(total())}',
+                    'Total: ${fmtPkr(context, total())}',
                     style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: paid,
-                  decoration: const InputDecoration(labelText: 'Amount paid now (PKR)'),
+                  decoration: const InputDecoration(label: TrLabel('Amount paid now ({cur})')),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 ),
                 const SizedBox(height: 10),
-                TextField(controller: note, decoration: const InputDecoration(labelText: 'Note (optional)')),
+                TextField(controller: note, decoration: const InputDecoration(label: TrLabel('Note (optional)'))),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -344,7 +348,7 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
                     ));
                   },
                   icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text(fmtDateTime(date)),
+                  label: Text(fmtDateTime(context, date)),
                 ),
               ],
             ),
@@ -352,11 +356,11 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
+              child: const TrText('Cancel'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Save'),
+              child: const TrText('Save'),
             ),
           ],
         );
@@ -371,7 +375,7 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
   if (item.text.trim().isEmpty || q <= 0 || pr < 0) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter valid item, quantity and price.')),
+        const SnackBar(content: TrText('Enter valid item, quantity and price.')),
       );
     }
     return;
@@ -387,7 +391,7 @@ Future<void> _showAddPurchase(BuildContext context, KhataStore store) async {
     date: date,
   );
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Purchase saved')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: TrText('Purchase saved')));
   }
 }
 
@@ -399,32 +403,32 @@ Future<void> _showAddSupplier(BuildContext context, KhataStore store, {Supplier?
   final ok = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(existing == null ? 'Add Supplier' : 'Edit Supplier'),
+      title: TrText(existing == null ? 'Add Supplier' : 'Edit Supplier'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: name,
-            decoration: const InputDecoration(labelText: 'Supplier name *'),
+            decoration: const InputDecoration(label: TrLabel('Supplier name *')),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: phone,
-            decoration: const InputDecoration(labelText: 'Phone'),
-            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(label: TrLabel('Phone')),
+            keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
           ),
           const SizedBox(height: 10),
-          TextField(controller: address, decoration: const InputDecoration(labelText: 'Address')),
+          TextField(controller: address, decoration: const InputDecoration(label: TrLabel('Address'))),
         ],
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: const TrText('Cancel'),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Save'),
+          child: const TrText('Save'),
         ),
       ],
     ),
@@ -461,7 +465,7 @@ class SalesScreen extends StatelessWidget {
       action: FilledButton.icon(
         onPressed: () => showAddSaleDialog(context, store),
         icon: const Icon(Icons.add),
-        label: const Text('Add Sale'),
+        label: const TrText('Add Sale'),
       ),
       child: items.isEmpty
           ? const _Empty(
@@ -474,7 +478,7 @@ class SalesScreen extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, i) {
                 final e = items[i];
-                final customerName = store.customerById(e.customerId)?.name ?? 'Customer';
+                final customerName = store.customerById(e.customerId)?.name ?? tr(context, 'Customer');
                 return Dismissible(
                   key: ValueKey(e.id),
                   direction: DismissDirection.endToStart,
@@ -493,7 +497,7 @@ class SalesScreen extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
-                        '${e.quantity.toStringAsFixed(e.quantity % 1 == 0 ? 0 : 1)} ${e.unit} × ${fmtPkr(e.rate)}\n${fmtDateTime(e.date)}',
+                        '${fmtQty(e.quantity)} ${tr(context, e.unit)} × ${fmtPkr(context, e.rate)}\n${fmtDateTime(context, e.date)}',
                       ),
                       isThreeLine: true,
                       trailing: Column(
@@ -501,11 +505,10 @@ class SalesScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            fmtPkr(e.totalAmount),
+                            fmtPkr(context, e.totalAmount),
                             style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary),
                           ),
-                          Text(
-                            e.status.label,
+                          TrText(e.status.label,
                             style: TextStyle(
                               fontSize: 11,
                               color: e.udharAmount > 0 ? const Color(0xFFE07A2F) : AppColors.primary,
@@ -539,7 +542,7 @@ class WasteScreen extends StatelessWidget {
       action: FilledButton.icon(
         onPressed: () => showRecordWasteDialog(context, store),
         icon: const Icon(Icons.add),
-        label: const Text('Add'),
+        label: const TrText('Add'),
       ),
       child: items.isEmpty
           ? const _Empty(
@@ -570,12 +573,12 @@ class WasteScreen extends StatelessWidget {
                       ),
                       title: Text(e.itemName, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        '${e.quantity.toStringAsFixed(e.quantity % 1 == 0 ? 0 : 1)} ${e.unit} • ${fmtDateTime(e.date)}'
+                        '${fmtQty(e.quantity)} ${tr(context, e.unit)} • ${fmtDateTime(context, e.date)}'
                         '${e.note.isNotEmpty ? '\n${e.note}' : ''}',
                       ),
                       isThreeLine: e.note.isNotEmpty,
                       trailing: Text(
-                        '- ${fmtPkr(e.totalAmount)}',
+                        fmtPkr(context, e.totalAmount, sign: '-'),
                         style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFE07A2F)),
                       ),
                     ),
@@ -604,7 +607,7 @@ class ExpensesScreen extends StatelessWidget {
       action: FilledButton.icon(
         onPressed: () => _showAddExpense(context, store),
         icon: const Icon(Icons.add),
-        label: const Text('Add'),
+        label: const TrText('Add'),
       ),
       child: items.isEmpty
           ? const _Empty(
@@ -631,11 +634,11 @@ class ExpensesScreen extends StatelessWidget {
                     child: ListTile(
                       leading: const _IconBox(icon: Icons.payments_outlined),
                       title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('${e.category} • ${e.paymentMethod}\n${fmtDateTime(e.date)}'),
+                      subtitle: Text('${tr(context, e.category)} • ${tr(context, e.paymentMethod)}\n${fmtDateTime(context, e.date)}'),
                       isThreeLine: true,
                       trailing: Text(
-                        fmtPkr(e.amount),
-                        style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF202B25)),
+                        fmtPkr(context, e.amount),
+                        style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                       ),
                     ),
                   ),
@@ -658,43 +661,45 @@ Future<void> _showAddExpense(BuildContext context, KhataStore store) async {
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setD) => AlertDialog(
-        title: const Text('Add Expense'),
+        title: const TrText('Add Expense'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: title,
-                decoration: const InputDecoration(labelText: 'Expense title *'),
+                decoration: const InputDecoration(label: TrLabel('Expense title *')),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: category,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: const InputDecoration(label: TrLabel('Category')),
                 items: const ['Rent', 'Transport', 'Electricity', 'Labour', 'Packaging', 'Other']
-                    .map((c) => DropdownMenuItem<String>(value: c, child: Text(c)))
+                    .map((c) => DropdownMenuItem<String>(value: c, child: TrText(c)))
                     .toList(),
                 onChanged: (v) => setD(() => category = v ?? category),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: amount,
-                decoration: const InputDecoration(labelText: 'Amount (PKR) *'),
+                decoration: const InputDecoration(label: TrLabel('Amount ({cur}) *')),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: method,
-                decoration: const InputDecoration(labelText: 'Payment method'),
+                decoration: const InputDecoration(label: TrLabel('Payment method')),
                 items: const ['Cash', 'Bank', 'Other']
-                    .map((m) => DropdownMenuItem<String>(value: m, child: Text(m)))
+                    .map((m) => DropdownMenuItem<String>(value: m, child: TrText(m)))
                     .toList(),
                 onChanged: (v) => setD(() => method = v ?? method),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: note,
-                decoration: const InputDecoration(labelText: 'Note (optional)'),
+                decoration: const InputDecoration(label: TrLabel('Note (optional)')),
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
@@ -717,7 +722,7 @@ Future<void> _showAddExpense(BuildContext context, KhataStore store) async {
                   ));
                 },
                 icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(fmtDateTime(date)),
+                label: Text(fmtDateTime(context, date)),
               ),
             ],
           ),
@@ -725,11 +730,11 @@ Future<void> _showAddExpense(BuildContext context, KhataStore store) async {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const TrText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
+            child: const TrText('Save'),
           ),
         ],
       ),
@@ -741,7 +746,7 @@ Future<void> _showAddExpense(BuildContext context, KhataStore store) async {
   if (title.text.trim().isEmpty || a <= 0) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter valid title and amount.')),
+        const SnackBar(content: TrText('Enter valid title and amount.')),
       );
     }
     return;
@@ -773,7 +778,7 @@ class DailyPricesScreen extends StatelessWidget {
       action: FilledButton.icon(
         onPressed: () => _showAddPrice(context, store),
         icon: const Icon(Icons.add),
-        label: const Text('Add'),
+        label: const TrText('Add'),
       ),
       child: items.isEmpty
           ? const _Empty(
@@ -804,8 +809,8 @@ class DailyPricesScreen extends StatelessWidget {
                       leading: const _IconBox(icon: Icons.price_change_outlined),
                       title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        'Buy ${fmtPkr(buy)} / $unit  •  Sell ${fmtPkr(sell)} / $unit'
-                        '${diff == null ? '' : (diff == 0 ? '\nNo change' : '\n${diff > 0 ? '▲' : '▼'} ${fmtPkr(diff.abs())} vs previous')}',
+                        '${tr(context, 'Buy')} ${fmtPkr(context, buy)} / ${tr(context, unit)}  •  ${tr(context, 'Sell')} ${fmtPkr(context, sell)} / ${tr(context, unit)}'
+                        '${diff == null ? '' : (diff == 0 ? '\n${tr(context, 'No change')}' : '\n${diff > 0 ? '▲' : '▼'} ${fmtPkr(context, diff.abs())} ${tr(context, 'vs previous')}')}',
                       ),
                       isThreeLine: true,
                       trailing: IconButton(
@@ -831,7 +836,7 @@ Future<void> _showAddPrice(BuildContext context, KhataStore store, {Map<String, 
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setD) => AlertDialog(
-        title: Text(existing == null ? 'Add Price' : 'Update Price'),
+        title: TrText(existing == null ? 'Add Price' : 'Update Price'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -839,31 +844,32 @@ Future<void> _showAddPrice(BuildContext context, KhataStore store, {Map<String, 
               TextField(
                 controller: name,
                 enabled: existing == null,
-                decoration: const InputDecoration(labelText: 'Item name *'),
+                decoration: const InputDecoration(label: TrLabel('Item name *')),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: unit,
-                decoration: const InputDecoration(labelText: 'Unit'),
+                decoration: const InputDecoration(label: TrLabel('Unit')),
                 items: const ['kg', 'g', 'man', 'dozen', 'piece', 'bundle']
-                    .map((u) => DropdownMenuItem<String>(value: u, child: Text(u)))
+                    .map((u) => DropdownMenuItem<String>(value: u, child: TrText(u)))
                     .toList(),
                 onChanged: (v) => setD(() => unit = v ?? unit),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: buy,
-                decoration: const InputDecoration(labelText: 'Purchase price (PKR)'),
+                decoration: const InputDecoration(label: TrLabel('Purchase price ({cur})')),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: sell,
-                decoration: const InputDecoration(labelText: 'Selling price (PKR)'),
+                decoration: const InputDecoration(label: TrLabel('Selling price ({cur})')),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ),
               const SizedBox(height: 8),
-              const Text(
+              const TrText(
                 'Updating prices will not change past transactions.',
                 style: TextStyle(fontSize: 12, color: Color(0xFF7A8580)),
               ),
@@ -873,11 +879,11 @@ Future<void> _showAddPrice(BuildContext context, KhataStore store, {Map<String, 
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const TrText('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save'),
+            child: const TrText('Save'),
           ),
         ],
       ),
@@ -888,7 +894,7 @@ Future<void> _showAddPrice(BuildContext context, KhataStore store, {Map<String, 
   if (name.text.trim().isEmpty) {
     if (context.mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Item name is required.')));
+          .showSnackBar(const SnackBar(content: TrText('Item name is required.')));
     }
     return;
   }
@@ -931,7 +937,7 @@ class _SearchScreenState extends State<SearchScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
+            child: TrText(
               title,
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
@@ -947,7 +953,7 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Search')),
+      appBar: AppBar(title: const TrText('Search')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -956,7 +962,7 @@ class _SearchScreenState extends State<SearchScreen> {
               autofocus: true,
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search_rounded),
-                hintText: 'Search customers, suppliers, items, transactions...',
+                hint: TrLabel('Search customers, suppliers, items, transactions...'),
               ),
               onChanged: (v) => setState(() => q = v),
             ),
@@ -980,7 +986,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                       child: ListTile(
                                         leading: const _IconBox(icon: Icons.person_outline_rounded),
                                         title: Text(c.name),
-                                        subtitle: Text(c.phone.isEmpty ? 'No phone' : c.phone),
+                                        subtitle: Text(c.phone.isEmpty ? tr(context, 'No phone') : ltr(c.phone)),
                                         onTap: () => Navigator.of(context).push(MaterialPageRoute(
                                           builder: (_) => CustomerDetailScreen(customerId: c.id),
                                         )),
@@ -998,7 +1004,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                       child: ListTile(
                                         leading: const _IconBox(icon: Icons.local_shipping_outlined),
                                         title: Text(s.name),
-                                        subtitle: Text(s.phone.isEmpty ? 'No phone' : s.phone),
+                                        subtitle: Text(s.phone.isEmpty ? tr(context, 'No phone') : ltr(s.phone)),
                                       ),
                                     ),
                                   ))
@@ -1021,8 +1027,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                               : AppColors.primary,
                                         ),
                                         title: Text(e.itemName),
-                                        subtitle: Text(fmtDateTime(e.date)),
-                                        trailing: Text(fmtPkr(e.totalAmount)),
+                                        subtitle: Text(fmtDateTime(context, e.date)),
+                                        trailing: Text(fmtPkr(context, e.totalAmount)),
                                       ),
                                     ),
                                   ))
@@ -1037,8 +1043,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                       child: ListTile(
                                         leading: const _IconBox(icon: Icons.shopping_bag_outlined),
                                         title: Text(p.itemName),
-                                        subtitle: Text(fmtDateTime(p.date)),
-                                        trailing: Text(fmtPkr(p.totalAmount)),
+                                        subtitle: Text(fmtDateTime(context, p.date)),
+                                        trailing: Text(fmtPkr(context, p.totalAmount)),
                                       ),
                                     ),
                                   ))

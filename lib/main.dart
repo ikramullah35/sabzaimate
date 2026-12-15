@@ -1,10 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/services/alert_settings.dart';
 import 'core/services/khata_store.dart';
 import 'core/services/lang_controller.dart';
+import 'core/services/profile_store.dart';
 import 'core/services/stock_store.dart';
 import 'core/services/theme_service.dart';
 import 'features/splash/splash_screen.dart';
@@ -36,6 +39,8 @@ Future<void> main() async {
     langController: langController,
     store: store,
     stockStore: stockStore,
+    profileController: ProfileController(prefs, FirebaseAuth.instance),
+    alertSettings: AlertSettings(prefs),
     home: const SplashScreen(),
   ));
 }

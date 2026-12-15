@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/services/lang_controller.dart';
 
 /// "By continuing, you agree to our Terms of Service and Privacy Policy."
 class LegalLinks extends StatelessWidget {
@@ -20,7 +21,7 @@ class LegalLinks extends StatelessWidget {
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const Text(AppStrings.termsPrefix, style: bodyStyle),
+        const TrText(AppStrings.termsPrefix, style: bodyStyle),
         _LegalLink(
           label: AppStrings.termsOfService,
           onTap: () => _showLegalSheet(
@@ -28,7 +29,7 @@ class LegalLinks extends StatelessWidget {
             AppStrings.termsOfService,
           ),
         ),
-        const Text(AppStrings.and, style: bodyStyle),
+        const TrText(AppStrings.and, style: bodyStyle),
         _LegalLink(
           label: AppStrings.privacyPolicy,
           onTap: () => _showLegalSheet(
@@ -36,7 +37,7 @@ class LegalLinks extends StatelessWidget {
             AppStrings.privacyPolicy,
           ),
         ),
-        const Text(AppStrings.termsSuffix, style: bodyStyle),
+        const TrText(AppStrings.termsSuffix, style: bodyStyle),
       ],
     );
   }
@@ -57,12 +58,12 @@ class LegalLinks extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
+                TrText(
                   title,
                   style: Theme.of(sheetContext).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                const TrText(
                   AppStrings.legalNotice,
                   style: TextStyle(
                     color: AppColors.mutedText,
@@ -73,7 +74,7 @@ class LegalLinks extends StatelessWidget {
                 const SizedBox(height: 22),
                 FilledButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text(AppStrings.close),
+                  child: const TrText(AppStrings.close),
                 ),
               ],
             ),
@@ -96,7 +97,7 @@ class _LegalLink extends StatelessWidget {
       button: true,
       child: GestureDetector(
         onTap: onTap,
-        child: Text(
+        child: TrText(
           label,
           style: const TextStyle(
             color: AppColors.primary,

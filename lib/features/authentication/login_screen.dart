@@ -1,9 +1,9 @@
-﻿import 'package:firebase_auth/firebase_auth.dart';
-import 'package:material_ui/material_ui.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_strings.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../core/services/firebase_email_auth_service.dart';
+import '../../core/services/lang_controller.dart';
 import '../../core/utils/validators.dart';
 import '../../shared/widgets/fade_slide_in.dart';
 import 'widgets/account_prompt.dart';
@@ -48,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(SnackBar(content: Text(tr(context, message))));
   }
 
   Future<void> _submit() async {
@@ -58,12 +58,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _loading = true);
     try {
-      final UserCredential cred = await _authService.signIn(
+      await _authService.signIn(
         email: _emailController.text,
         password: _passwordController.text,
       );
-      final User? user = cred.user;
-      await user?.reload();
       if (!mounted) return;
       Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (e) {
@@ -86,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await _authService.sendPasswordReset(email);
       if (!mounted) return;
-      _showMessage('Password reset email sent to $email.');
+      _showMessage(tr(context, 'If an account exists for {email}, a reset link has been sent. Check your spam folder too.', args: {'email': ltr(email)}));
     } catch (e) {
       if (!mounted) return;
       _showMessage(FirebaseEmailAuthService.messageForError(e));
@@ -98,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _showGoogleNotice() {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(AppStrings.demoGoogleNotice)));
+      ..showSnackBar(const SnackBar(content: TrText(AppStrings.demoGoogleNotice)));
   }
 
   void _openSignup() {
@@ -124,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _emailController,
                   fieldKey: const Key('loginEmailField'),
                   label: 'Email Address',
-                  hint: 'e.g. ali@example.com',
+                  hint: 'ali@example.com',
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   autofillHints: const <String>[AutofillHints.email],
@@ -149,12 +147,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: TextButton(
                     onPressed: _loading || _resetting ? null : _forgotPassword,
                     child: _resetting
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Forgot Password?'),
+                        : const TrText('Forgot Password?'),
                   ),
                 ),
                 const SizedBox(height: 8),
