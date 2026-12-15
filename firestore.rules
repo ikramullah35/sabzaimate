@@ -40,11 +40,10 @@ service cloud.firestore {
       match /customers/{id} {
         allow read: if isOwner();
         allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
-          isRecord(['id', 'name', 'phone', 'address', 'photoData', 'photoSkipped', 'createdAt'])
+          isRecord(['id', 'name', 'phone', 'address', 'photoData', 'createdAt'])
           && text('id', 200) && text('name', 500) && text('phone', 100)
           && text('address', 2000) && text('createdAt', 40)
-          && (data().get('photoData', null) == null || text('photoData', 700000))
-          && data().get('photoSkipped', true) == true));
+          && (data().get('photoData', null) == null || text('photoData', 700000))));
       }
 
       match /entries/{id} {

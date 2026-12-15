@@ -31,7 +31,6 @@ class RecordTable<T extends Object> {
 
   /// Firestore documents are limited to 1 MiB, so larger photos stay local.
   static const int photoLimit = 700000;
-  static const String photoSkipped = 'photoSkipped';
 
   final Map<String, (T, String)> _hashes = {};
 
@@ -64,10 +63,7 @@ class RecordTable<T extends Object> {
   Map<String, dynamic> _forCloud(T item) {
     final map = Map<String, dynamic>.of(_toMap(item));
     final photo = map['photoData'];
-    if (photo is String && photo.length > photoLimit) {
-      map['photoData'] = null;
-      map[photoSkipped] = true;
-    }
+    if (photo is String && photo.length > photoLimit) map['photoData'] = null;
     return map;
   }
 
@@ -76,7 +72,7 @@ class RecordTable<T extends Object> {
   Map<String, dynamic> normalize(String id, Map<String, dynamic> raw) {
     final item = _fromMap(raw);
     if (_idOf(item) != id) throw const FormatException('Record id does not match');
-    return {..._toMap(item), if (raw[photoSkipped] == true) photoSkipped: true};
+    return _toMap(item);
   }
 
   /// Applies cloud changes; null removes a record.
@@ -92,7 +88,8 @@ class RecordTable<T extends Object> {
       }
       final i = _list.indexWhere((e) => _idOf(e) == id);
       final map = Map<String, dynamic>.of(data);
-      if (map.remove(photoSkipped) == true && i != -1) map['photoData'] = _toMap(_list[i])['photoData'];
+      // No photo in the cloud may just mean it was too large to upload.
+      if (i != -1 && map.containsKey('photoData')) map['photoData'] ??= _toMap(_list[i])['photoData'];
       final item = _fromMap(map);
       if (i == -1) {
         _list.add(item);

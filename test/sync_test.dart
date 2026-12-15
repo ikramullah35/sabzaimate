@@ -304,7 +304,7 @@ void main() {
       await b.khata.updateCustomer(b.khata.customers.single.copyWith(phone: '0300'));
       await _settle();
       expect(a.khata.customers.single.phone, '0300');
-      expect(a.khata.customers.single.photoData, photo);
+      expect(a.khata.customers.single.photoData == photo, isTrue);
     });
 
     test('records are deleted by mistake and brought back', () async {

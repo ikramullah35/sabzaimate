@@ -36,7 +36,7 @@ class BusinessReport {
       udhar += e.udharAmount;
       count++;
       final key = e.itemName.trim().toLowerCase();
-      items[key] = (items[key]?.$1 ?? e.itemName.trim(), (items[key]?.$2 ?? 0) + e.totalAmount);
+      items[key] = (e.itemName.trim(), (items[key]?.$2 ?? 0) + e.totalAmount);
       customers[e.customerId] = (customers[e.customerId] ?? 0) + e.totalAmount;
     }
     for (final e in store.expenses.where((e) => inRange(e.date))) {
