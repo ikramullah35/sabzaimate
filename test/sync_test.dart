@@ -11,7 +11,6 @@ import 'package:my_app/core/services/profile_store.dart';
 import 'package:my_app/core/services/stock_store.dart';
 import 'package:my_app/core/sync/cloud_records.dart';
 import 'package:my_app/core/sync/firestore_records.dart';
-import 'package:my_app/core/sync/record_table.dart';
 import 'package:my_app/core/sync/sync_controller.dart';
 import 'package:my_app/core/sync/sync_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -298,7 +297,7 @@ void main() {
       final cloud = _Cloud();
       final a = await _Phone.create(cloud);
       final b = await _Phone.create(cloud);
-      final photo = 'A' * (RecordTable.photoLimit + 4);
+      final photo = 'A' * (a.khata.tables.first.photoLimit + 4);
       await a.khata.addCustomer(name: 'Bilal', phone: '', photoData: photo);
       await _settle();
       await b.khata.updateCustomer(b.khata.customers.single.copyWith(phone: '0300'));
@@ -358,8 +357,9 @@ void main() {
   });
 
   group('accounts', () {
-    SyncController controller(SharedPreferences prefs, MockFirebaseAuth auth, KhataStore khata, StockStore stock, CloudRecords cloud) {
-      return SyncController(prefs: prefs, auth: auth, khata: khata, stock: stock, cloud: cloud, backup: BackupService(prefs, khata, stock, ProfileController(prefs, auth)));
+    SyncController controller(SharedPreferences prefs, MockFirebaseAuth auth, KhataStore khata, StockStore stock, CloudRecords cloud, {ProfileController? profile}) {
+      final p = profile ?? ProfileController(prefs, auth);
+      return SyncController(prefs: prefs, auth: auth, khata: khata, stock: stock, profile: p, cloud: cloud, backup: BackupService(prefs, khata, stock, p));
     }
 
     MockFirebaseAuth user(String uid, {bool verified = true}) => MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: uid, email: '$uid@example.com', isEmailVerified: verified, customClaim: {'email_verified': verified}));
@@ -393,6 +393,56 @@ void main() {
       final again = controller(prefs, user('ali'), khata, stock, cloud);
       expect(khata.customers.single.name, 'Bilal');
       again.dispose();
+    });
+
+    test('the shop profile follows the account to a new phone', () async {
+      final cloud = _Cloud();
+      Future<(ProfileController, SyncController, SharedPreferences)> open(String uid, [Map<String, Object> saved = const {}]) async {
+        SharedPreferences.setMockInitialValues(saved);
+        final prefs = await SharedPreferences.getInstance();
+        final auth = user(uid);
+        final profile = ProfileController(prefs, auth);
+        final sync = controller(prefs, auth, KhataStore(prefs), StockStore(prefs), cloud, profile: profile);
+        await _settle();
+        return (profile, sync, prefs);
+      }
+
+      const shop = UserProfile(name: 'Ali', shopName: 'Ali Sabzi Mart', currency: 'AED', shopLogo: 'bG9nbw==');
+      final (a, syncA, prefsA) = await open('ali', {'profile_ali': shop.encode()});
+      expect(a.profile.shopName, 'Ali Sabzi Mart');
+      final stored = cloud.of('ali', 'profile')['main']!.data!;
+      expect(stored['currency'], 'AED');
+      expect(stored.containsKey('email'), isFalse);
+
+      final (b, syncB, prefsB) = await open('ali');
+      expect([b.profile.shopName, b.profile.currency, b.profile.shopLogo, b.profile.email], ['Ali Sabzi Mart', 'AED', 'bG9nbw==', 'ali@example.com']);
+      expect(ProfileStore(prefsB).load('ali')!.shopName, 'Ali Sabzi Mart');
+
+      // Changing and removing on one phone reaches the other.
+      await b.save(b.profile.copyWith(shopName: 'New name', shopLogo: ''));
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect([a.profile.shopName, a.profile.shopLogo], ['New name', '']);
+      expect(ProfileStore(prefsA).load('ali')!.shopName, 'New name');
+
+      final (c, syncC, _) = await open('sara');
+      expect(c.profile.shopName, '');
+      expect(cloud.of('sara', 'profile'), isEmpty);
+      for (final s in [syncA, syncB, syncC]) {
+        s.dispose();
+      }
+    });
+
+    test('updating the app on an old phone keeps the newer cloud profile', () async {
+      final cloud = _Cloud();
+      await cloud.write('ali', [CloudWrite(table: 'profile', id: 'main', data: const UserProfile(shopName: 'Newer').toMap()..remove('email'), changedAt: 5)]);
+      SharedPreferences.setMockInitialValues({'profile_ali': const UserProfile(shopName: 'Stale').encode(), 'records_owner': 'ali', 'sync_state_ali': '{"version":1,"tables":{}}'});
+      final prefs = await SharedPreferences.getInstance();
+      final auth = user('ali');
+      final profile = ProfileController(prefs, auth);
+      final sync = controller(prefs, auth, KhataStore(prefs), StockStore(prefs), cloud, profile: profile);
+      await _settle();
+      expect(profile.profile.shopName, 'Newer');
+      sync.dispose();
     });
 
     test('an unverified account does not sync or claim records', () async {

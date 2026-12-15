@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/backup_service.dart';
 import '../services/khata_store.dart';
+import '../services/profile_store.dart';
 import '../services/stock_store.dart';
 import 'cloud_records.dart';
 import 'sync_engine.dart';
@@ -17,6 +18,7 @@ class SyncController extends ChangeNotifier {
     required FirebaseAuth auth,
     required this._khata,
     required this._stock,
+    required this._profile,
     required this._cloud,
     required this._backup,
   }) {
@@ -27,6 +29,7 @@ class SyncController extends ChangeNotifier {
   final SharedPreferences _prefs;
   final KhataStore _khata;
   final StockStore _stock;
+  final ProfileController _profile;
   final CloudRecords _cloud;
   final BackupService _backup;
   late final StreamSubscription<User?> _sub;
@@ -56,8 +59,8 @@ class SyncController extends ChangeNotifier {
         uid: uid,
         prefs: _prefs,
         cloud: _cloud,
-        tables: [..._khata.tables, _stock.table],
-        changes: Listenable.merge([_khata, _stock]),
+        tables: [..._khata.tables, _stock.table, _profile.tableFor(uid)],
+        changes: Listenable.merge([_khata, _stock, _profile]),
         suffix: suffix,
         onFirstSync: _copyBeforeSync,
         prepare: () => _refreshToken(user!),

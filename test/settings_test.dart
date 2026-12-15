@@ -187,7 +187,7 @@ void main() {
       _size(tester, const Size(320, 1600));
       final env = await _Env.create(saved: {'app_lang': lang});
       await env.seed();
-      final sync = SyncController(prefs: env.prefs, auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1', isEmailVerified: true)), khata: env.khata, stock: env.stock, cloud: _RefusingCloud(), backup: env.backup);
+      final sync = SyncController(prefs: env.prefs, auth: MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'u1', isEmailVerified: true)), khata: env.khata, stock: env.stock, profile: env.profile, cloud: _RefusingCloud(), backup: env.backup);
       await tester.pumpWidget(env.app(const DataScreen(), sync: sync));
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(seconds: 1));

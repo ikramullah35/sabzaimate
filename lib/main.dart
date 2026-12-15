@@ -46,6 +46,7 @@ Future<void> main() async {
     auth: FirebaseAuth.instance,
     khata: store,
     stock: stockStore,
+    profile: profileController,
     cloud: FirestoreRecords.standard(),
     backup: BackupService(prefs, store, stockStore, profileController),
   );

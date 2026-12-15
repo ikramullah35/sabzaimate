@@ -5,6 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../sync/record_table.dart';
+
 class UserProfile {
   const UserProfile({this.name = '', this.phone = '', this.email = '', this.shopName = '', this.shopAddress = '', this.photoData, this.shopCity = '', this.shopPhone = '', this.shopLogo, this.ownerName = '', this.businessType = 'Vegetable shop', this.currency = 'PKR'});
   final String name;
@@ -53,7 +55,7 @@ class ProfileStore {
   String _key(String uid) => 'profile_$uid';
 
   UserProfile? load(String uid) => UserProfile.decode(_prefs.getString(_key(uid)));
-  Future<void> save(String uid, UserProfile profile) => _prefs.setString(_key(uid), profile.encode());
+  Future<bool> save(String uid, UserProfile profile) => _prefs.setString(_key(uid), profile.encode());
 }
 
 /// The signed-in user's profile, kept in step with Firebase Auth.
@@ -74,13 +76,40 @@ class ProfileController extends ChangeNotifier {
   UserProfile get profile => _profile;
   bool get isSignedIn => _user != null;
 
+  /// The saved profile of each account used since the app started: one item,
+  /// or none before the first save. Kept per account so that switching users
+  /// can never look like a change to someone else's profile.
+  final Map<String, List<UserProfile>> _saved = {};
+  List<UserProfile> _savedFor(String uid) => _saved[uid] ??= [?_store.load(uid)];
+
+  /// Syncs the profile of [uid]. The login email is left out; Firebase
+  /// Authentication owns it.
+  RecordTable<Object> tableFor(String uid) => RecordTable<UserProfile>(
+        name: 'profile',
+        storageKey: 'profile',
+        list: _savedFor(uid),
+        idOf: (_) => 'main',
+        toMap: (p) => p.toMap()..remove('email'),
+        fromMap: UserProfile.fromMap,
+        // Two pictures have to fit in one document.
+        photoLimit: 450000,
+        onMerged: () async {
+          if (_user?.uid == uid) {
+            _apply(_user);
+            notifyListeners();
+          }
+          final profile = _savedFor(uid).firstOrNull;
+          if (profile != null && !await _store.save(uid, profile)) throw StateError('Could not store profile');
+        },
+      );
+
   void _apply(User? user) {
     _user = user;
     if (user == null) {
       _profile = const UserProfile();
       return;
     }
-    final saved = _store.load(user.uid) ?? const UserProfile();
+    final saved = _savedFor(user.uid).firstOrNull ?? const UserProfile();
     final displayName = user.displayName?.trim() ?? '';
     _profile = saved.copyWith(
       name: saved.name.isEmpty ? displayName : null,
@@ -94,6 +123,9 @@ class ProfileController extends ChangeNotifier {
     final user = _user;
     if (user == null) throw StateError('Not signed in');
     await _store.save(user.uid, updated);
+    _savedFor(user.uid)
+      ..clear()
+      ..add(updated);
     _profile = updated;
     notifyListeners();
   }

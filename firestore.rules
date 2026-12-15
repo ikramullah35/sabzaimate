@@ -91,6 +91,18 @@ service cloud.firestore {
           && optionalNumber('previousPurchasePrice') && optionalNumber('previousSellingPrice')));
       }
 
+      // Shop and personal details: one document per user.
+      match /profile/r_main {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta()
+          && isRecord(['name', 'phone', 'shopName', 'shopAddress', 'photoData', 'shopCity', 'shopPhone', 'shopLogo', 'ownerName', 'businessType', 'currency'])
+          && text('name', 500) && text('phone', 100) && text('shopName', 500)
+          && text('shopAddress', 2000) && text('shopCity', 200) && text('shopPhone', 100)
+          && text('ownerName', 500) && text('businessType', 100) && text('currency', 10)
+          && (data().get('photoData', null) == null || text('photoData', 450000))
+          && (data().get('shopLogo', null) == null || text('shopLogo', 450000));
+      }
+
       match /stock/{id} {
         allow read: if isOwner();
         allow create, update: if isOwner() && hasMeta() && (isDeletion() || (

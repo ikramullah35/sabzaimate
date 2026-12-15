@@ -15,6 +15,7 @@ class RecordTable<T extends Object> {
     required this._toMap,
     required this._fromMap,
     required this._onMerged,
+    this.photoLimit = 700000,
   });
 
   /// Cloud collection name.
@@ -30,7 +31,8 @@ class RecordTable<T extends Object> {
   final Future<void> Function() _onMerged;
 
   /// Firestore documents are limited to 1 MiB, so larger photos stay local.
-  static const int photoLimit = 700000;
+  final int photoLimit;
+  static const List<String> photoFields = ['photoData', 'shopLogo'];
 
   final Map<String, (T, String)> _hashes = {};
 
@@ -62,8 +64,10 @@ class RecordTable<T extends Object> {
 
   Map<String, dynamic> _forCloud(T item) {
     final map = Map<String, dynamic>.of(_toMap(item));
-    final photo = map['photoData'];
-    if (photo is String && photo.length > photoLimit) map['photoData'] = null;
+    for (final field in photoFields) {
+      final photo = map[field];
+      if (photo is String && photo.length > photoLimit) map[field] = null;
+    }
     return map;
   }
 
@@ -89,7 +93,9 @@ class RecordTable<T extends Object> {
       final i = _list.indexWhere((e) => _idOf(e) == id);
       final map = Map<String, dynamic>.of(data);
       // No photo in the cloud may just mean it was too large to upload.
-      if (i != -1 && map.containsKey('photoData')) map['photoData'] ??= _toMap(_list[i])['photoData'];
+      for (final field in photoFields) {
+        if (i != -1 && map.containsKey(field)) map[field] ??= _toMap(_list[i])[field];
+      }
       final item = _fromMap(map);
       if (i == -1) {
         _list.add(item);

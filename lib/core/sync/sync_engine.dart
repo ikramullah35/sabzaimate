@@ -30,6 +30,9 @@ class _TableState {
 
   // Not saved:
   final Set<String> attempted = {};
+
+  /// This table never synced on this device, so its edit times are unknown.
+  bool isNew = true;
   bool online = false;
 }
 
@@ -118,7 +121,7 @@ class SyncEngine extends ChangeNotifier {
     if (_stopped) return;
     await _restoreMissing();
     if (_stopped) return;
-    _scan(unknownAge: first);
+    _scan(starting: true);
     await _save();
     if (_stopped) return;
     changes.addListener(_onLocalChange);
@@ -217,6 +220,7 @@ class SyncEngine extends ChangeNotifier {
         final s = saved[t.name] as Map<String, dynamic>?;
         if (s == null) continue;
         final next = _TableState()
+          ..isNew = false
           ..cursor = (s['cursor'] as num).toInt()
           ..latest = (s['latest'] as num).toInt()
           ..base.addAll((s['base'] as Map<String, dynamic>).cast<String, String>());
@@ -292,7 +296,7 @@ class SyncEngine extends ChangeNotifier {
   }
 
   /// Finds records that differ from the last agreed version.
-  bool _scan({bool unknownAge = false}) {
+  bool _scan({bool starting = false}) {
     if (_stopped) return false;
     bool changed = false;
     final now = _clock().millisecondsSinceEpoch;
@@ -302,7 +306,7 @@ class SyncEngine extends ChangeNotifier {
       void mark(String id, String? hash) {
         final old = s.pending[id];
         if (old != null && old.hash == hash) return;
-        s.pending[id] = _Pending(unknownAge ? 0 : max(now, s.latest + 1), hash);
+        s.pending[id] = _Pending(starting && s.isNew ? 0 : max(now, s.latest + 1), hash);
         changed = true;
       }
 
@@ -406,7 +410,10 @@ class SyncEngine extends ChangeNotifier {
         if (_rejected.contains(_rejectKey(table.name, e.key, e.value.hash))) continue;
         final data = e.value.hash == null ? null : table.read(e.key);
         if (e.value.hash != null && data == null) continue; // Changed since the last scan.
-        size += 300 + ((data?['photoData'] as String?)?.length ?? 0);
+        size += 300;
+        for (final field in RecordTable.photoFields) {
+          size += (data?[field] as String?)?.length ?? 0;
+        }
         if (out.isNotEmpty && size > _maxBatchChars) return out;
         out.add((CloudWrite(table: table.name, id: e.key, data: data, changedAt: e.value.at), data == null ? null : RecordTable.fingerprint(data)));
         if (out.length == _maxBatch) return out;
