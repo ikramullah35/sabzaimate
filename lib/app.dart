@@ -8,6 +8,7 @@ import 'core/services/lang_controller.dart';
 import 'core/services/profile_store.dart';
 import 'core/services/stock_store.dart';
 import 'core/services/theme_service.dart';
+import 'core/sync/sync_controller.dart';
 import 'core/theme/app_theme.dart';
 import 'features/authentication/auth_gate.dart';
 
@@ -20,6 +21,7 @@ class SabziMateApp extends StatelessWidget {
     required this.stockStore,
     required this.profileController,
     required this.alertSettings,
+    this.syncController,
     this.home,
   });
 
@@ -29,11 +31,14 @@ class SabziMateApp extends StatelessWidget {
   final StockStore stockStore;
   final ProfileController profileController;
   final AlertSettings alertSettings;
+  final SyncController? syncController;
   final Widget? home;
 
   @override
   Widget build(BuildContext context) {
-    return LangScope(
+    return SyncScope(
+      controller: syncController,
+      child: LangScope(
       controller: langController,
       child: AppScope(
         theme: themeController,
@@ -68,6 +73,7 @@ class SabziMateApp extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

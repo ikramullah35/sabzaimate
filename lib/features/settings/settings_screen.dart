@@ -81,12 +81,16 @@ class SettingsScreen extends StatelessWidget {
       ]),
       const SettingsHeading('Notifications'),
       _AlertsCard(settings: AlertScope.of(context)),
+      if (AlertScope.of(context).phoneSupported) ...[
+        const SettingsHeading('Phone notifications'),
+        _PhoneCard(settings: AlertScope.of(context)),
+      ],
       const SettingsHeading('Data'),
       SettingsCard(children: [
         ListTile(
           leading: const Icon(Icons.backup_outlined),
-          title: const TrText('Backup & data'),
-          subtitle: const TrText('Back up, restore or delete records'),
+          title: const TrText('Cloud, backup & data'),
+          subtitle: const TrText('Sync, back up, restore or delete records'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => open(const DataScreen()),
         ),
@@ -178,6 +182,48 @@ class _AlertsCard extends StatelessWidget {
       ),
     ]);
   }
+}
+
+class _PhoneCard extends StatelessWidget {
+  const _PhoneCard({required this.settings});
+  final AlertSettings settings;
+
+  Future<void> _toggle(BuildContext context, bool on) async {
+    bool ok = false;
+    try {
+      ok = await settings.setPhoneEnabled(on);
+    } catch (_) {
+      // Reported below, the same as a refusal.
+    }
+    if (!ok && context.mounted) showNote(context, 'Allow notifications for this app in your phone settings first.');
+  }
+
+  @override
+  Widget build(BuildContext context) => SettingsCard(children: [
+        SwitchListTile(
+          key: const Key('phoneSwitch'),
+          value: settings.phoneEnabled,
+          onChanged: (v) => _toggle(context, v),
+          secondary: const Icon(Icons.phonelink_ring_outlined),
+          title: const TrText('Phone notifications'),
+          subtitle: const TrText('Shown even when the app is closed'),
+        ),
+        if (settings.phoneEnabled) ...[
+          SwitchListTile(value: settings.phoneDaily, onChanged: settings.setPhoneDaily, title: const TrText('Daily summary'), subtitle: const TrText('Every evening at 9')),
+          SwitchListTile(value: settings.phonePayments, onChanged: settings.setPhonePayments, title: const TrText('Payment reminder'), subtitle: const TrText('Mornings at 10, when udhar is overdue')),
+          if (settings.phonePayments)
+            ListTile(
+              title: const TrText('Remind after'),
+              subtitle: Text(tr(context, '{n} days unpaid', args: {'n': settings.reminderDays})),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                IconButton(tooltip: tr(context, 'Decrease'), onPressed: settings.reminderDays <= 1 ? null : () => settings.setReminderDays(settings.reminderDays - 1), icon: const Icon(Icons.remove_circle_outline_rounded)),
+                IconButton(tooltip: tr(context, 'Increase'), onPressed: settings.reminderDays >= 90 ? null : () => settings.setReminderDays(settings.reminderDays + 1), icon: const Icon(Icons.add_circle_outline_rounded)),
+              ]),
+            ),
+          SwitchListTile(value: settings.phoneLowStock, onChanged: settings.setPhoneLowStock, title: const TrText('Low stock'), subtitle: const TrText('The next morning at 9')),
+          SwitchListTile(value: settings.phoneMonthly, onChanged: settings.setPhoneMonthly, title: const TrText('Monthly report'), subtitle: const TrText('On the 1st of every month')),
+        ],
+      ]);
 }
 
 class _GeminiKeyTile extends StatefulWidget {

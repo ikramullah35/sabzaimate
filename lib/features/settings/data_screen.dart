@@ -6,6 +6,9 @@ import '../../core/constants/app_colors.dart';
 import '../../core/services/app_scope.dart';
 import '../../core/services/backup_service.dart';
 import '../../core/services/lang_controller.dart';
+import '../../core/sync/cloud_records.dart';
+import '../../core/sync/sync_controller.dart';
+import '../../core/sync/sync_engine.dart';
 import '../../core/utils/formatters.dart';
 import '../home/home_screen.dart';
 import 'settings_widgets.dart';
@@ -17,6 +20,7 @@ class DataScreen extends StatefulWidget {
 }
 
 class _DataScreenState extends State<DataScreen> {
+  static const _cloudNote = 'This also changes the cloud and your other phones.';
   BackupService? _backup;
   bool _busy = false;
 
@@ -46,7 +50,9 @@ class _DataScreenState extends State<DataScreen> {
   }
 
   Future<void> _confirmRun(String title, String body, Future<void> Function(BackupService) action, String done) async {
-    if (await confirmDialog(context, title, body) == true) await _run(action, done);
+    final synced = SyncScope.maybeOf(context) != null;
+    final text = [tr(context, body), if (synced) tr(context, _cloudNote)].join('\n\n');
+    if (await confirmDialog(context, title, text) == true) await _run(action, done);
   }
 
   Future<void> _paste() async {
@@ -57,6 +63,7 @@ class _DataScreenState extends State<DataScreen> {
         title: const TrText('Restore from text'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           const TrText('Paste your backup text here. It replaces all current records.'),
+          if (SyncScope.maybeOf(context) != null) const TrText(_cloudNote),
           const SizedBox(height: 12),
           TextField(key: const Key('backupText'), controller: ctrl, maxLines: 5, textDirection: TextDirection.ltr),
         ]),
@@ -74,14 +81,19 @@ class _DataScreenState extends State<DataScreen> {
     final store = StoreScope.of(context);
     final stock = StockScope.of(context);
     final backup = _backup;
-    if (backup == null) return const SettingsPage(title: 'Backup & data', children: [Center(child: CircularProgressIndicator())]);
+    if (backup == null) return const SettingsPage(title: 'Cloud, backup & data', children: [Center(child: CircularProgressIndicator())]);
     final saved = backup.savedAt;
     final undo = backup.undoAt;
+    final beforeSync = backup.beforeSyncAt;
 
     Widget count(IconData icon, String label, int n) => ListTile(dense: true, leading: Icon(icon), title: TrText(label), trailing: Text('$n', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)));
 
-    return SettingsPage(title: 'Backup & data', children: [
+    return SettingsPage(title: 'Cloud, backup & data', children: [
       if (_busy) const LinearProgressIndicator(),
+      if (SyncScope.maybeOf(context) case final sync?) ...[
+        const SettingsHeading('Cloud sync'),
+        _SyncCard(sync: sync),
+      ],
       const SettingsHeading('Backup on this device'),
       SettingsCard(children: [
         ListTile(
@@ -97,6 +109,13 @@ class _DataScreenState extends State<DataScreen> {
           title: const TrText('Restore last backup'),
           onTap: () => _confirmRun('Restore backup?', 'This replaces all current records with the backup.', (b) => b.restoreSaved(), 'Backup restored'),
         ),
+        if (beforeSync != null)
+          ListTile(
+            leading: const Icon(Icons.history_rounded),
+            title: const TrText('Restore records from before cloud sync'),
+            subtitle: Text(fmtDateTime(context, beforeSync)),
+            onTap: () => _confirmRun('Restore backup?', 'This replaces all current records with the backup.', (b) => b.restoreBeforeSync(), 'Backup restored'),
+          ),
       ]),
       const Padding(
         padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
@@ -143,6 +162,53 @@ class _DataScreenState extends State<DataScreen> {
           onTap: () => _confirmRun('Delete all records?', 'Customers, khata, stock, purchases, expenses and prices will be deleted.', (b) => b.clearRecords(), 'All records deleted. You can still undo this.'),
         ),
       ]),
+    ]);
+  }
+}
+
+class _SyncCard extends StatelessWidget {
+  const _SyncCard({required this.sync});
+  final SyncController sync;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = sync.lastSynced;
+    final (IconData icon, Color color, String status) = switch (sync.phase) {
+      SyncPhase.synced => (Icons.cloud_done_outlined, AppColors.primary, sync.rejectedCount == 0 ? 'All records are saved in the cloud' : 'Other records are saved in the cloud'),
+      SyncPhase.connecting || SyncPhase.syncing => (Icons.cloud_sync_outlined, AppColors.primary, 'Syncing…'),
+      SyncPhase.offline => (Icons.cloud_off_outlined, const Color(0xFFE07A2F), 'Offline. Changes are safe here and will sync later.'),
+      SyncPhase.off => (Icons.cloud_off_outlined, const Color(0xFF7A8780), 'Login to sync your records'),
+      SyncPhase.error => (
+          Icons.error_outline_rounded,
+          AppColors.error,
+          switch (sync.error) {
+            CloudError.denied => 'The cloud refused access. Your records are safe on this phone.',
+            CloudError.quota => "Today's free cloud limit is used up. Sync continues later.",
+            CloudError.storage => 'This phone has no space left to store records.',
+            _ => 'Sync is not working right now. Your records are safe on this phone.',
+          },
+        ),
+    };
+    final busy = sync.phase == SyncPhase.connecting || sync.phase == SyncPhase.syncing;
+    final details = [
+      if (last != null) '${tr(context, 'Last synced')}: ${fmtDateTime(context, last)}',
+      if (sync.pendingCount > 0) tr(context, '{n} changes waiting', args: {'n': sync.pendingCount}),
+      if (sync.rejectedCount > 0) tr(context, '{n} records could not be uploaded', args: {'n': sync.rejectedCount}),
+    ];
+    return SettingsCard(children: [
+      ListTile(
+        key: const Key('syncStatus'),
+        leading: Icon(icon, color: color),
+        title: TrText(status),
+        subtitle: details.isEmpty ? null : Text(details.join('\n')),
+      ),
+      ListTile(
+        key: const Key('syncNow'),
+        enabled: !busy && sync.phase != SyncPhase.off,
+        leading: const Icon(Icons.sync_rounded),
+        title: const TrText('Sync now'),
+        onTap: sync.syncNow,
+      ),
     ]);
   }
 }

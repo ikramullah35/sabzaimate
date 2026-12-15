@@ -4,12 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/notifications/phone_notifier.dart';
+import 'core/notifications/reminder_scheduler.dart';
 import 'core/services/alert_settings.dart';
+import 'core/services/backup_service.dart';
 import 'core/services/khata_store.dart';
 import 'core/services/lang_controller.dart';
 import 'core/services/profile_store.dart';
 import 'core/services/stock_store.dart';
 import 'core/services/theme_service.dart';
+import 'core/sync/firestore_records.dart';
+import 'core/sync/sync_controller.dart';
 import 'features/splash/splash_screen.dart';
 import 'firebase_options.dart';
 
@@ -33,14 +38,28 @@ Future<void> main() async {
   final LangController langController = LangController(prefs);
   final KhataStore store = KhataStore(prefs);
   final StockStore stockStore = StockStore(prefs);
+  final ProfileController profileController = ProfileController(prefs, FirebaseAuth.instance);
+  final PhoneNotifier phoneNotifier = LocalPhoneNotifier();
+  final AlertSettings alertSettings = AlertSettings(prefs, phone: phoneNotifier);
+  final SyncController syncController = SyncController(
+    prefs: prefs,
+    auth: FirebaseAuth.instance,
+    khata: store,
+    stock: stockStore,
+    cloud: FirestoreRecords.standard(),
+    backup: BackupService(prefs, store, stockStore, profileController),
+  );
+  // Lives as long as the app; it listens to the stores by itself.
+  ReminderScheduler(notifier: phoneNotifier, khata: store, stock: stockStore, settings: alertSettings, lang: langController, profile: profileController);
 
   runApp(SabziMateApp(
     themeController: themeController,
     langController: langController,
     store: store,
     stockStore: stockStore,
-    profileController: ProfileController(prefs, FirebaseAuth.instance),
-    alertSettings: AlertSettings(prefs),
+    profileController: profileController,
+    alertSettings: alertSettings,
+    syncController: syncController,
     home: const SplashScreen(),
   ));
 }

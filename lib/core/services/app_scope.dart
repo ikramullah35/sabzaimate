@@ -4,6 +4,7 @@ import '../services/khata_store.dart';
 import '../services/stock_store.dart';
 import '../services/alert_settings.dart';
 import '../services/profile_store.dart';
+import '../sync/sync_controller.dart';
 
 class AppScope extends InheritedNotifier<ThemeController> {
   const AppScope({super.key, required ThemeController theme, required this.store, required this.stockStore, required super.child}) : super(notifier: theme);
@@ -37,4 +38,10 @@ class ProfileScope extends InheritedNotifier<ProfileController> {
 class AlertScope extends InheritedNotifier<AlertSettings> {
   const AlertScope({super.key, required AlertSettings settings, required super.child}) : super(notifier: settings);
   static AlertSettings of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AlertScope>()!.notifier!;
+}
+
+/// Cloud sync status. Absent when the app runs without Firebase, as in tests.
+class SyncScope extends InheritedNotifier<SyncController> {
+  const SyncScope({super.key, required SyncController? controller, required super.child}) : super(notifier: controller);
+  static SyncController? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SyncScope>()?.notifier;
 }

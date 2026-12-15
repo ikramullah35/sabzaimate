@@ -15,8 +15,10 @@ String fmtDateShort(BuildContext context, DateTime d) => _urdu(context)
     ? '${_daysUr[d.weekday - 1]}، ${d.day} ${_monthsUr[d.month - 1]} ${d.year}'
     : '${_daysEn[d.weekday - 1]}, ${d.day} ${_monthsEn[d.month - 1]} ${d.year}';
 
-String fmtMonth(BuildContext context, DateTime d) =>
-    '${(_urdu(context) ? _monthsUr : _monthsEn)[d.month - 1]} ${d.year}';
+String fmtMonth(BuildContext context, DateTime d) => monthText(LangScope.modeOf(context), d);
+
+/// [fmtMonth] for text shown outside the widget tree.
+String monthText(String lang, DateTime d) => '${(lang == 'ur' ? _monthsUr : _monthsEn)[d.month - 1]} ${d.year}';
 
 String fmtDateTime(BuildContext context, DateTime d) {
   final urdu = _urdu(context);
@@ -30,15 +32,18 @@ String fmtDateTime(BuildContext context, DateTime d) {
 
 /// Formats an amount in the shop currency. [sign] is an optional leading
 /// '+' or '-', kept next to the amount in right-to-left layouts.
-String fmtPkr(BuildContext context, double v, {String sign = ''}) {
+String fmtPkr(BuildContext context, double v, {String sign = ''}) => amountText(LangScope.modeOf(context), ProfileScope.currencyOf(context), v, sign: sign);
+
+/// [fmtPkr] for text shown outside the widget tree.
+String amountText(String lang, String currency, double v, {String sign = ''}) {
   final s = v.round().abs().toString();
   final buf = StringBuffer();
   for (int i = 0; i < s.length; i++) {
     if (i > 0 && (s.length - i) % 3 == 0) buf.write(',');
     buf.write(s[i]);
   }
-  final text = '${sign.isEmpty ? '' : '$sign '}${ProfileScope.currencyOf(context)} ${v < 0 ? '-' : ''}$buf';
-  return _urdu(context) ? ltr(text) : text;
+  final text = '${sign.isEmpty ? '' : '$sign '}$currency ${v < 0 ? '-' : ''}$buf';
+  return lang == 'ur' ? ltr(text) : text;
 }
 
 String fmtQty(double q) => q.toStringAsFixed(q % 1 == 0 ? 0 : 1);

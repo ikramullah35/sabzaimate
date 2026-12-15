@@ -51,15 +51,20 @@ String t(BuildContext ctx, String ur, String en) => _pick(LangScope.modeOf(ctx),
 /// `{name}` placeholders are filled from [args]; `{cur}` is always the shop
 /// currency. Text without a translation is returned unchanged.
 String tr(BuildContext ctx, String en, {Map<String, Object> args = const {}, String separator = ' | '}) {
+  final needsCurrency = en.contains('{cur}');
+  return trFor(LangScope.modeOf(ctx), en, args: {...args, if (needsCurrency) 'cur': ProfileScope.currencyOf(ctx)}, separator: separator);
+}
+
+/// [tr] for text shown outside the widget tree, such as notifications.
+String trFor(String mode, String en, {Map<String, Object> args = const {}, String separator = ' | '}) {
   String fill(String s) {
     var out = s;
     args.forEach((k, v) => out = out.replaceAll('{$k}', '$v'));
-    return out.contains('{cur}') ? out.replaceAll('{cur}', ProfileScope.currencyOf(ctx)) : out;
+    return out;
   }
 
   final ur = urduStrings[en];
-  if (ur == null) return fill(en);
-  return _pick(LangScope.modeOf(ctx), fill(ur), fill(en), separator);
+  return ur == null ? fill(en) : _pick(mode, fill(ur), fill(en), separator);
 }
 
 /// A [Text] that translates itself, so call sites can stay `const`.

@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// Every user can reach only their own records, at users/{uid}/{table}/{id}.
+// Anything not listed here is refused.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid} {
+      function isOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true;
+      }
+
+      function data() { return request.resource.data; }
+      function text(field, limit) { return data()[field] is string && data()[field].size() <= limit; }
+      function number(field) { return data()[field] is number; }
+      function optionalNumber(field) { return data().get(field, null) == null || data()[field] is number; }
+
+      // Present on every document. The server sets syncedAt, so it cannot be faked.
+      function hasMeta() {
+        return data().changedAt is int
+          && data().changedAt >= 0
+          && data().syncedAt == request.time;
+      }
+
+      // A deleted record keeps only this marker, none of its content.
+      function isDeletion() {
+        return data().deleted == true
+          && data().keys().hasOnly(['deleted', 'changedAt', 'syncedAt']);
+      }
+
+      function isRecord(fields) {
+        return data().deleted == false
+          && data().keys().hasOnly(fields.concat(['deleted', 'changedAt', 'syncedAt']));
+      }
+
+      // Documents are never removed: other phones need the deletion marker.
+
+      match /customers/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['id', 'name', 'phone', 'address', 'photoData', 'photoSkipped', 'createdAt'])
+          && text('id', 200) && text('name', 500) && text('phone', 100)
+          && text('address', 2000) && text('createdAt', 40)
+          && (data().get('photoData', null) == null || text('photoData', 700000))
+          && data().get('photoSkipped', true) == true));
+      }
+
+      match /entries/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['id', 'customerId', 'type', 'itemName', 'quantity', 'unit', 'rate', 'totalAmount', 'paidAmount', 'status', 'note', 'date'])
+          && text('id', 200) && text('customerId', 200) && text('type', 40)
+          && text('itemName', 500) && text('unit', 40) && text('note', 5000)
+          && text('date', 40) && data().status in ['paid', 'udhar', 'partial']
+          && number('quantity') && number('rate') && number('totalAmount') && number('paidAmount')));
+      }
+
+      match /suppliers/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['id', 'name', 'phone', 'address', 'createdAt'])
+          && text('id', 200) && text('name', 500) && text('phone', 100)
+          && text('address', 2000) && text('createdAt', 40)));
+      }
+
+      match /purchases/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['id', 'supplierId', 'itemName', 'quantity', 'unit', 'unitPrice', 'totalAmount', 'amountPaid', 'date', 'note'])
+          && text('id', 200) && text('supplierId', 200) && text('itemName', 500)
+          && text('unit', 40) && text('date', 40) && text('note', 5000)
+          && number('quantity') && number('unitPrice') && number('totalAmount') && number('amountPaid')));
+      }
+
+      match /expenses/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['id', 'title', 'category', 'amount', 'date', 'paymentMethod', 'note'])
+          && text('id', 200) && text('title', 500) && text('category', 200)
+          && text('date', 40) && text('paymentMethod', 100) && text('note', 5000)
+          && number('amount')));
+      }
+
+      match /prices/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['itemName', 'unit', 'purchasePrice', 'sellingPrice', 'previousPurchasePrice', 'previousSellingPrice', 'updatedAt'])
+          && text('itemName', 500) && text('unit', 40) && text('updatedAt', 40)
+          && number('purchasePrice') && number('sellingPrice')
+          && optionalNumber('previousPurchasePrice') && optionalNumber('previousSellingPrice')));
+      }
+
+      match /stock/{id} {
+        allow read: if isOwner();
+        allow create, update: if isOwner() && hasMeta() && (isDeletion() || (
+          isRecord(['id', 'name', 'quantity', 'unit', 'updatedAt'])
+          && text('id', 200) && text('name', 500) && text('unit', 40) && text('updatedAt', 40)
+          && number('quantity')));
+      }
+    }
+  }
+}

@@ -16,6 +16,7 @@ import '../../core/models/stock_item.dart';
 import '../../core/utils/formatters.dart';
 import '../../shared/widgets/photo_box.dart';
 import '../management/management_screens.dart';
+import '../reports/monthly_report_screen.dart';
 import '../settings/settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -904,6 +905,8 @@ class ReportsTab extends StatelessWidget {
       _ReportCard(title: 'This Week', subtitle: '${fmtDateShort(context, weekStart)} - ${fmtDateShort(context, now)}', sales: week.$1, received: week.$2, udhar: week.$3, waste: week.$4),
       const SizedBox(height: 12),
       _ReportCard(title: 'This Month', subtitle: fmtMonth(context, now), sales: month.$1, received: month.$2, udhar: month.$3, waste: month.$4),
+      const SizedBox(height: 12),
+      _SurfaceCard(child: ListTile(key: const Key('monthlyReport'), leading: const Icon(Icons.assessment_outlined, color: AppColors.primary), title: const TrText('Monthly report', style: TextStyle(fontWeight: FontWeight.w700)), subtitle: const TrText('Sales, expenses, and profit or loss'), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const MonthlyReportScreen())))),
       const SizedBox(height: 12),
       _SurfaceCard(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         TrText('Last 7 Days — Sales', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
