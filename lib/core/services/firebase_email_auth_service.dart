@@ -10,9 +10,9 @@ class FirebaseEmailAuthService {
   final FirebaseAuth _auth;
   final GoogleSignIn _google;
 
-  /// GoogleSignIn must be initialized exactly once per app run, so this is
-  /// shared by every instance of the service.
-  static Future<void>? _googleReady;
+  /// GoogleSignIn must be initialized exactly once, so its result is shared by
+  /// every instance of this service.
+  static final Expando<Future<void>> _googleReady = Expando();
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
@@ -84,9 +84,9 @@ class FirebaseEmailAuthService {
 
   Future<void> _initGoogle() async {
     try {
-      await (_googleReady ??= _google.initialize());
+      await (_googleReady[_google] ??= _google.initialize());
     } catch (_) {
-      _googleReady = null; // Let the next tap try again.
+      _googleReady[_google] = null; // Let the next tap try again.
       rethrow;
     }
   }
