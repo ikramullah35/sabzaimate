@@ -5,6 +5,10 @@ import 'voice_command_parser.dart';
 /// Parses a voice command using the Gemini API.
 /// Falls back to [VoiceCommandParser] on any error or if [apiKey] is empty.
 class GeminiVoiceParser {
+  /// Google keeps this alias on its current Flash model. Numbered versions
+  /// are switched off after a while, which silently disabled this feature.
+  static const _model = 'gemini-flash-latest';
+
   static const _prompt = '''
 You are an AI assistant for SabziMate, a vegetable shop management app used in Pakistan.
 Parse the following voice command (spoken in Urdu, Roman Urdu, or English) and return ONLY valid JSON.
@@ -20,7 +24,7 @@ Respond with this exact JSON structure:
     "total": 500.0,
     "amount": 0.0,
     "title": "expense title",
-    "category": "Operations",
+    "category": "Other",
     "payStatus": "paid"
   },
   "displayText": "Urdu summary of the command"
@@ -37,7 +41,8 @@ Action rules:
 - unknown: cannot determine intent
 
 Field rules:
-- Only include fields relevant to the action
+- Only include fields relevant to the action, and leave out anything that was not said
+- category: Rent, Transport, Electricity, Labour, Packaging, Other
 - qty, rate, total, amount must be numbers (not strings)
 - unit: kg, g, man, dozen, piece, bundle (default: kg)
 - payStatus: paid, udhar, partial (default: paid)
@@ -53,7 +58,7 @@ Return ONLY the JSON object, no markdown, no explanation.
     if (apiKey.isEmpty) return VoiceCommandParser.parse(text);
 
     try {
-      final model = GenerativeModel(model: 'gemini-1.5-flash', apiKey: apiKey);
+      final model = GenerativeModel(model: _model, apiKey: apiKey);
       final filledPrompt = _prompt.replaceAll('VOICE_TEXT', text);
       final response = await model
           .generateContent([Content.text(filledPrompt)])
@@ -76,16 +81,9 @@ Return ONLY the JSON object, no markdown, no explanation.
       final rawFields = (json['fields'] as Map<String, dynamic>?) ?? {};
       final displayText = json['displayText'] as String? ?? text;
 
-      // Normalize all numeric fields to double
-      final fields = rawFields.map((k, v) {
-        if (v is int) return MapEntry(k, v.toDouble());
-        if (v is num) return MapEntry(k, v.toDouble());
-        return MapEntry(k, v);
-      });
-
       return VoiceIntent(
         action: action,
-        fields: fields,
+        fields: rawFields,
         displayText: displayText,
         rawText: text,
       );

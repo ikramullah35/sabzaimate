@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -75,6 +75,7 @@ class KhataStore extends ChangeNotifier {
 
   /// Returns false when the device could not store something.
   Future<bool> _persist() async {
+    _forgetLookups();
     final scope = _scope;
     final data = {
       customersKey: Customer.encodeList(_customers),
@@ -107,22 +108,48 @@ class KhataStore extends ChangeNotifier {
     if (!await _persist()) throw StateError('Could not store records');
   }
 
-  String _id() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';
+  // ── Lookups, rebuilt only after a change ──
+  // Every list row and report asks for these, so scanning all entries each
+  // time made long khatas slow.
+  Map<String, double>? _balances;
+  Map<String, Customer>? _customersById;
 
-  Customer? customerById(String id) {
-    try {
-      return _customers.firstWhere((c) => c.id == id);
-    } catch (_) {
-      return null;
-    }
+  void _forgetLookups() {
+    _balances = null;
+    _customersById = null;
   }
 
-  double balanceForCustomer(String customerId) {
-    double bal = 0;
-    for (final e in _entries.where((e) => e.customerId == customerId)) {
-      bal += e.creditImpact;
+  @override
+  void notifyListeners() {
+    _forgetLookups();
+    super.notifyListeners();
+  }
+
+  String _id() => '${DateTime.now().microsecondsSinceEpoch}${Random().nextInt(999)}';
+
+  Customer? customerById(String id) => (_customersById ??= {for (final c in _customers) c.id: c})[id];
+
+  /// What the customer owes; negative when they paid too much.
+  double balanceForCustomer(String customerId) => (_balances ??= _sumBalances())[customerId] ?? 0;
+
+  Map<String, double> _sumBalances() {
+    final out = <String, double>{};
+    for (final e in _entries) {
+      out[e.customerId] = (out[e.customerId] ?? 0) + e.creditImpact;
     }
-    return bal;
+    // Decimals such as 0.1 add up inexactly; a settled khata must read as zero.
+    out.updateAll((_, v) => v.abs() < 0.005 ? 0 : v);
+    return out;
+  }
+
+  /// The amount paid and the matching status for a sale of [total].
+  static (double, PaymentStatus) settle(double total, double paid, PaymentStatus status) {
+    final amount = switch (status) {
+      PaymentStatus.paid => total,
+      PaymentStatus.udhar => 0.0,
+      PaymentStatus.partial => paid.clamp(0.0, total).toDouble(),
+    };
+    return (amount, amount >= total ? PaymentStatus.paid : (amount <= 0 ? PaymentStatus.udhar : PaymentStatus.partial));
   }
 
   List<KhataEntry> entriesForCustomer(String customerId) {
@@ -179,8 +206,7 @@ class KhataStore extends ChangeNotifier {
 
   Future<void> addSale({required String customerId, required String itemName, required double quantity, required String unit, required double rate, required double paidAmount, required PaymentStatus status, String note = '', DateTime? date}) async {
     final double total = quantity * rate;
-    final double paid = status == PaymentStatus.paid ? total : (status == PaymentStatus.udhar ? 0.0 : paidAmount.clamp(0.0, total).toDouble());
-    final PaymentStatus actualStatus = paid >= total ? PaymentStatus.paid : (paid <= 0 ? PaymentStatus.udhar : PaymentStatus.partial);
+    final (paid, actualStatus) = settle(total, paidAmount, status);
     await addEntry(KhataEntry(id: _id(), customerId: customerId, type: 'sale', itemName: itemName.trim(), quantity: quantity, unit: unit, rate: rate, totalAmount: total, paidAmount: paid, status: actualStatus, note: note.trim(), date: date ?? DateTime.now()));
   }
 
@@ -211,7 +237,7 @@ class KhataStore extends ChangeNotifier {
   }
 
   // Suppliers
-  Supplier? supplierById(String id) { try { return _suppliers.firstWhere((s) => s.id == id); } catch (_) { return null; } }
+  Supplier? supplierById(String id) => _suppliers.where((s) => s.id == id).firstOrNull;
   double payableForSupplier(String supplierId) => _purchases.where((p) => p.supplierId == supplierId).fold(0.0, (s,p) => s + p.remaining);
   double get totalSupplierPayable => _suppliers.fold(0.0, (s, sup) => s + payableForSupplier(sup.id));
   Future<void> addSupplier({required String name, required String phone, String address = ''}) async { _suppliers.add(Supplier(id: _id(), name: name.trim(), phone: phone.trim(), address: address.trim(), createdAt: DateTime.now())); await _persist(); notifyListeners(); }
@@ -226,6 +252,21 @@ class KhataStore extends ChangeNotifier {
     _purchases.add(PurchaseRecord(id: _id(), supplierId: supplierId, itemName: itemName.trim(), quantity: quantity, unit: unit, unitPrice: unitPrice, totalAmount: total, amountPaid: amountPaid.clamp(0.0, total).toDouble(), date: date ?? DateTime.now(), note: note.trim()));
     await _persist(); notifyListeners();
   }
+  Future<void> updatePurchase(PurchaseRecord updated) async { final i = _purchases.indexWhere((p) => p.id == updated.id); if (i == -1) return; _purchases[i] = updated; await _persist(); notifyListeners(); }
+
+  /// Records money paid to a supplier against their oldest unpaid purchases.
+  Future<void> paySupplier(String supplierId, double amount) async {
+    double left = amount;
+    for (final p in purchases.reversed.where((p) => p.supplierId == supplierId && p.remaining > 0).toList()) {
+      if (left <= 0) break;
+      final part = min(left, p.remaining);
+      _purchases[_purchases.indexWhere((e) => e.id == p.id)] = p.copyWith(amountPaid: p.amountPaid + part);
+      left -= part;
+    }
+    await _persist();
+    notifyListeners();
+  }
+
   Future<void> deletePurchase(String id) async { _purchases.removeWhere((p)=>p.id==id); await _persist(); notifyListeners(); }
 
   // Expenses
@@ -235,6 +276,7 @@ class KhataStore extends ChangeNotifier {
     _expenses.add(ExpenseRecord(id: _id(), title: title.trim(), category: category, amount: amount, date: date ?? DateTime.now(), paymentMethod: paymentMethod, note: note.trim()));
     await _persist(); notifyListeners();
   }
+  Future<void> updateExpense(ExpenseRecord updated) async { final i = _expenses.indexWhere((e) => e.id == updated.id); if (i == -1) return; _expenses[i] = updated; await _persist(); notifyListeners(); }
   Future<void> deleteExpense(String id) async { _expenses.removeWhere((e)=>e.id==id); await _persist(); notifyListeners(); }
 
   // Daily prices (saved separately; never rewrites historical transactions)
@@ -247,13 +289,3 @@ class KhataStore extends ChangeNotifier {
   }
   Future<void> deletePrice(String itemName) async { _prices.removeWhere((p) => (p['itemName'] as String? ?? '') == itemName); await _persist(); notifyListeners(); }
 }
-
-
-
-
-
-
-
-
-
-

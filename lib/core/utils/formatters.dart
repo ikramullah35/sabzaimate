@@ -46,4 +46,5 @@ String amountText(String lang, String currency, double v, {String sign = ''}) {
   return lang == 'ur' ? ltr(text) : text;
 }
 
-String fmtQty(double q) => q.toStringAsFixed(q % 1 == 0 ? 0 : 1);
+/// Up to three decimals, so 1.25 kg is not shown as 1.3 kg.
+String fmtQty(double q) => q.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
