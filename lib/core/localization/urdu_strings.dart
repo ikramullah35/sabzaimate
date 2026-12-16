@@ -359,11 +359,8 @@ const Map<String, String> urduStrings = {
   'Already have an account?': 'پہلے سے اکاؤنٹ ہے؟',
   'Login': 'لاگ ان',
   'Track Daily Sales': 'روزانہ کی فروخت کا حساب',
-  'Record cash and credit sales in seconds.': 'نقد اور ادھار فروخت سیکنڈوں میں درج کریں۔',
   'Manage Customer Udhar': 'کسٹمر کا ادھار سنبھالیں',
-  'Know who owes what with clear balances.': 'جانیں کس پر کتنا باقی ہے۔',
   'See Business Reports': 'کاروبار کی رپورٹ دیکھیں',
-  'Daily, weekly and monthly summaries at a glance.': 'روزانہ، ہفتہ وار اور ماہانہ خلاصہ ایک نظر میں۔',
 
   // ── Sign in and sign up ──
   "Let's Get Started": 'آئیے شروع کریں',

@@ -14,11 +14,8 @@ abstract final class AppStrings {
   static const String login = 'Login';
 
   static const String benefitSales = 'Track Daily Sales';
-  static const String benefitSalesDetail = 'Record cash and credit sales in seconds.';
   static const String benefitUdhaar = 'Manage Customer Udhar';
-  static const String benefitUdhaarDetail = 'Know who owes what with clear balances.';
   static const String benefitStock = 'See Business Reports';
-  static const String benefitStockDetail = 'Daily, weekly and monthly summaries at a glance.';
 
   // Sign up
   static const String signupTitle = "Let's Get Started";

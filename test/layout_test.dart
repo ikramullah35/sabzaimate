@@ -20,6 +20,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1200));
         expect(find.text(AppStrings.getStarted), findsOneWidget);
         expect(find.text(AppStrings.welcomeHeading), findsOneWidget);
+        expect(find.byType(Scrollable), findsNothing);
+        expect(tester.getRect(find.text(AppStrings.login)).bottom, lessThanOrEqualTo(size.height));
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(const SizedBox.shrink());
