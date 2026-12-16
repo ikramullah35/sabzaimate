@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:my_app/core/navigation/app_routes.dart';
 import 'package:my_app/core/services/firebase_email_auth_service.dart';
@@ -16,6 +17,39 @@ class _EmailFailsService extends FirebaseEmailAuthService {
     throw FirebaseAuthException(code: 'too-many-requests');
   }
 }
+
+class _FakeGoogle extends Fake implements GoogleSignIn {
+  _FakeGoogle({this.error});
+  final GoogleSignInException? error;
+  bool signedOut = false;
+
+  @override
+  Future<void> initialize({String? clientId, String? serverClientId, String? nonce, String? hostedDomain}) async {}
+
+  @override
+  Future<GoogleSignInAccount> authenticate({List<String> scopeHint = const <String>[]}) async {
+    if (error != null) throw error!;
+    return _FakeAccount();
+  }
+
+  @override
+  Future<void> signOut() async => signedOut = true;
+}
+
+// ignore: must_be_immutable
+class _FakeAccount extends Fake implements GoogleSignInAccount {
+  @override
+  GoogleSignInAuthentication get authentication => const GoogleSignInAuthentication(idToken: 'token');
+}
+
+MockUser _googleUser() => MockUser(
+      uid: 'g1',
+      email: 'ali@gmail.com',
+      isEmailVerified: true,
+      providerData: [
+        UserInfo.fromJson({'providerId': 'google.com', 'uid': 'g1', 'isAnonymous': false, 'isEmailVerified': true}),
+      ],
+    );
 
 FirebaseEmailAuthService _mockService({MockUser? user}) {
   return FirebaseEmailAuthService(
@@ -123,6 +157,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Verify Email Screen'), findsOneWidget);
     expect(find.textContaining('verification email was not sent'), findsOneWidget);
+  });
+
+  group('Google sign-in', () {
+    Future<FirebaseEmailAuthService> tapGoogle(WidgetTester tester, _FakeGoogle google, {bool signup = false}) async {
+      tester.view.physicalSize = const Size(400, 1100);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final service = FirebaseEmailAuthService(auth: MockFirebaseAuth(mockUser: _googleUser()), google: google);
+      await tester.pumpWidget(_wrapWithNav(
+        (_) => signup ? SignupScreen(authService: service) : LoginScreen(authService: service),
+      ));
+      await tester.tap(find.text('Open Screen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pumpAndSettle();
+      return service;
+    }
+
+    for (final signup in [false, true]) {
+      testWidgets('signs in and returns to the gate from ${signup ? 'signup' : 'login'}', (tester) async {
+        final service = await tapGoogle(tester, _FakeGoogle(), signup: signup);
+        expect(service.currentUser?.uid, 'g1');
+        expect(find.text('Open Screen'), findsOneWidget);
+      });
+    }
+
+    testWidgets('closing the picker stays on login without an error', (tester) async {
+      final service = await tapGoogle(tester, _FakeGoogle(error: const GoogleSignInException(code: GoogleSignInExceptionCode.canceled)));
+      expect(service.currentUser, isNull);
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).enabled, isTrue);
+    });
+
+    testWidgets('a failure is shown', (tester) async {
+      await tapGoogle(tester, _FakeGoogle(error: const GoogleSignInException(code: GoogleSignInExceptionCode.unknownError)));
+      expect(find.text('Google sign-in failed. Please try again.'), findsOneWidget);
+    });
+
+    test('logout clears both sessions, and password changes are refused', () async {
+      final google = _FakeGoogle();
+      final service = FirebaseEmailAuthService(auth: MockFirebaseAuth(signedIn: true, mockUser: _googleUser()), google: google);
+      await expectLater(
+        service.changePassword(currentPassword: 'x', newPassword: 'Secret123'),
+        throwsA(isA<FirebaseAuthException>().having((e) => e.code, 'code', 'google-only-account')),
+      );
+      await service.signOut();
+      expect(service.currentUser, isNull);
+      expect(google.signedOut, isTrue);
+    });
   });
 
   // ── LoginScreen ──────────────────────────────────────────────────────────

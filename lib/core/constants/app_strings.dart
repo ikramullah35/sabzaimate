@@ -42,7 +42,6 @@ abstract final class AppStrings {
   static const String continueWithGoogleLogin = 'Continue with Google';
 
   // Generic
-  static const String demoGoogleNotice = 'Google sign-in is not connected yet. This is a UI preview.';
   static const String legalNotice =
       'This is placeholder legal copy for the SabziMate prototype. Replace it with your final Terms of Service and Privacy Policy before release.';
   static const String close = 'Close';

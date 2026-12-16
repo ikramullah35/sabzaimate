@@ -93,10 +93,21 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _showGoogleNotice() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: TrText(AppStrings.demoGoogleNotice)));
+  Future<void> _googleSignIn() async {
+    if (_loading) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _loading = true);
+    try {
+      final credential = await _authService.signInWithGoogle();
+      if (credential == null || !mounted) return;
+      // The AuthGate below opens the dashboard.
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(FirebaseEmailAuthService.messageForError(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   void _openSignup() {
@@ -168,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 SocialLoginButton(
                   label: AppStrings.continueWithGoogleLogin,
                   enabled: !_loading,
-                  onPressed: _showGoogleNotice,
+                  onPressed: _googleSignIn,
                 ),
                 const SizedBox(height: 18),
                 AccountPrompt(

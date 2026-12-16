@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/lang_controller.dart';
 
-/// Google sign-in button. UI only until real authentication is configured.
+/// Google sign-in button.
 class SocialLoginButton extends StatelessWidget {
   const SocialLoginButton({
     super.key,
