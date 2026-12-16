@@ -1,5 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../core/services/app_scope.dart';
+import '../../core/services/khata_store.dart';
+import '../../core/services/lang_controller.dart';
+import '../../core/utils/formatters.dart';
+import '../../shared/widgets/photo_box.dart';
+import '../../shared/widgets/records_ui.dart';
+import '../expenses/expenses_screen.dart';
+import '../khata/entry_dialogs.dart';
+import '../prices/daily_prices_screen.dart';
+import '../purchases/purchases_screen.dart';
+import '../search/search_screen.dart';
+import '../settings/settings_screen.dart';
+import '../stock/stock_screen.dart';
+
 class DashboardTab extends StatelessWidget {
   const DashboardTab({super.key, required this.onGo});
   final ValueChanged<int> onGo;
@@ -13,7 +28,8 @@ class DashboardTab extends StatelessWidget {
     final String name = profile.name.isNotEmpty ? profile.name : tr(context, 'Trader');
     final todaySales = store.todaySales;
     final todayExpenses = store.todayExpenses;
-    final todayProfit = todaySales - todayExpenses - store.todayWaste;
+    // The same formula as the reports.
+    final todayProfit = todaySales - store.todayPurchaseTotal - todayExpenses - store.todayWaste;
     final lowStock = StockScope.of(context).items.where((i) => i.quantity <= alerts.lowStockLimit).length;
     final title = TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: scheme.onSurface);
     const subtitle = TextStyle(fontSize: 13, color: Color(0xFF7A8780));
@@ -92,7 +108,7 @@ class DashboardTab extends StatelessWidget {
                 TrText('Last 7 Days — Sales', style: title.copyWith(fontSize: 15)),
                 const TrText('Daily sales chart', style: subtitle),
                 const SizedBox(height: 14),
-                SizedBox(height: 120, child: SalesChart(data: ReportsTab._last7DaysSales(store))),
+                SizedBox(height: 120, child: SalesChart(data: store.last7DaysSales)),
               ]))),
               const SizedBox(height: 16),
 
@@ -109,7 +125,7 @@ class DashboardTab extends StatelessWidget {
                 }
                 return SurfaceCard(child: Column(children: [
                   for (int i = 0; i < recent.length; i++) ...[
-                    ActivityTile(entry: recent[i], customerName: store.customerById(recent[i].customerId)?.name ?? tr(context, 'Unknown')),
+                    ActivityTile(entry: recent[i], customerName: store.customerById(recent[i].customerId)?.name ?? tr(context, 'Unknown'), onTap: () => showEditEntryDialog(context, store, recent[i])),
                     if (i < recent.length - 1) const Divider(height: 1, indent: 16, endIndent: 16),
                   ],
                 ]));

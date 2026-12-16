@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +21,8 @@ import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Diagnostics are for development; release builds keep the phone log clean.
+  if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
 
   // Initialize Firebase before runApp so FirebaseAuth is ready when any
   // screen first builds. Without this, signIn() on Chrome throws

@@ -1,5 +1,5 @@
 name: my_app
-description: "SabziMate - smart vegetable business companion (UI milestone)."
+description: "SabziMate - smart vegetable business companion for sales, udhar, purchases and stock."
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -10,7 +10,6 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.13.0
-  cupertino_icons: ^1.0.8
   firebase_core: ^5.2.0
   firebase_auth: ^7.1.0
   shared_preferences: ^2.5.6

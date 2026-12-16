@@ -63,10 +63,11 @@ class FirebaseEmailAuthService {
         GoogleAuthProvider.credential(idToken: account.authentication.idToken),
       );
     } on GoogleSignInException catch (e) {
-      // Android also reports some setup mistakes (such as a missing SHA-1) as
-      // "canceled", so keep the reason visible in the debug log.
       debugPrint('Google sign-in: ${e.code.name} ${e.description ?? ''}');
-      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      // Android also reports a wrong setup (such as a missing SHA-1) as
+      // "canceled", with status 16. Staying silent then looks like a dead button.
+      final bool setupProblem = e.description?.contains('[16]') ?? false;
+      if (e.code == GoogleSignInExceptionCode.canceled && !setupProblem) return null;
       rethrow;
     } on FirebaseAuthException catch (e) {
       switch (e.code) {
@@ -89,6 +90,12 @@ class FirebaseEmailAuthService {
       _googleReady[_google] = null; // Let the next tap try again.
       rethrow;
     }
+  }
+
+  /// True when the account has no password of its own to change.
+  bool get isGoogleOnly {
+    final providers = {for (final p in _auth.currentUser?.providerData ?? const <UserInfo>[]) p.providerId};
+    return providers.contains('google.com') && !providers.contains('password');
   }
 
   Future<void> sendPasswordReset(String email) async {
@@ -117,8 +124,7 @@ class FirebaseEmailAuthService {
     if (user == null || email == null) {
       throw FirebaseAuthException(code: 'no-current-user');
     }
-    final Set<String> providers = {for (final p in user.providerData) p.providerId};
-    if (providers.contains('google.com') && !providers.contains('password')) {
+    if (isGoogleOnly) {
       throw FirebaseAuthException(code: 'google-only-account');
     }
     await user.reauthenticateWithCredential(
@@ -198,7 +204,7 @@ class FirebaseEmailAuthService {
       case 'network-request-failed':
         return 'Network error. Check your connection and try again.';
       case 'operation-not-allowed':
-        return 'This sign-in method is not enabled in Firebase Console.';
+        return 'This way of signing in is not available right now.';
       case 'google-credential-rejected':
         return 'Google sign-in failed. Please try again.';
       case 'google-only-account':
@@ -208,14 +214,18 @@ class FirebaseEmailAuthService {
       case 'popup-blocked':
         return 'Your browser blocked the Google window. Allow pop-ups and try again.';
       case 'no-current-user':
+      case 'user-token-expired':
+      case 'invalid-user-token':
+      case 'requires-recent-login':
         return 'Your session has expired. Please log in again.';
       case 'expired-action-code':
         return 'This verification link has expired. Please request a new one.';
       case 'invalid-action-code':
         return 'This verification link is invalid. Please request a new one.';
       default:
-        final String msg = e.message ?? 'Authentication failed. Please try again.';
-        return '${e.code}: $msg';
+        // Firebase's own text is technical and English only.
+        debugPrint('Authentication error ${e.code}: ${e.message}');
+        return 'Something went wrong. Please try again.';
     }
   }
 }

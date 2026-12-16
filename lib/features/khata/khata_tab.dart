@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services/app_scope.dart';
+import '../../core/services/lang_controller.dart';
+import '../../shared/widgets/records_ui.dart';
+import 'entry_dialogs.dart';
+
 class KhataTab extends StatefulWidget {
   const KhataTab({super.key});
   @override
@@ -35,7 +40,7 @@ class _KhataTabState extends State<KhataTab> {
               Text(t(context, 'فروخت، ادھار اور ادائیگی کی تاریخ', 'Sales, udhar and payments history'), style: const TextStyle(color: Color(0xFF6B7A71))),
             ])),
             const SizedBox(width: 8),
-            Flexible(child: FilledButton.icon(onPressed: () => showAddSaleDialog(context, store), icon: const Icon(Icons.add_rounded), label: Text(t(context, 'فروخت شامل کریں', 'Add Sale')))),
+            EndSlot(child: FilledButton.icon(onPressed: () => showAddSaleDialog(context, store), icon: const Icon(Icons.add_rounded), label: Text(t(context, 'فروخت شامل کریں', 'Add Sale')))),
           ]),
           const SizedBox(height: 16),
           TextField(
@@ -53,18 +58,8 @@ class _KhataTabState extends State<KhataTab> {
                     itemBuilder: (context, i) {
                       final e = entries[i];
                       final customerName = store.customerById(e.customerId)?.name ?? tr(context, e.isWaste ? 'Waste record' : 'Unknown');
-                      return Dismissible(
-                        key: ValueKey(e.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          alignment: AlignmentDirectional.centerEnd,
-                          padding: const EdgeInsetsDirectional.only(end: 20),
-                          decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(20)),
-                          child: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-                        ),
-                        confirmDismiss: (_) => confirmDialog(context, 'Delete entry?', 'This will permanently remove this record.'),
-                        onDismissed: (_) => store.deleteEntry(e.id),
-                        child: SurfaceCard(child: ActivityTile(entry: e, customerName: customerName, onTap: () => showEditEntryDialog(context, store, e))),
+                      return SwipeToDelete(id: e.id, title: 'Delete entry?', body: 'This will permanently remove this record.', onDelete: () => store.deleteEntry(e.id),
+            child: SurfaceCard(child: ActivityTile(entry: e, customerName: customerName, onTap: () => showEditEntryDialog(context, store, e))),
                       );
                     },
                   ),

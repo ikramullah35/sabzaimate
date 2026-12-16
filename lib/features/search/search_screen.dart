@@ -1,5 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../core/services/app_scope.dart';
+import '../../core/services/lang_controller.dart';
+import '../../core/utils/formatters.dart';
+import '../../shared/widgets/records_ui.dart';
+import '../khata/entry_dialogs.dart';
+import '../people/customer_detail_screen.dart';
+import '../purchases/purchases_screen.dart';
+import '../purchases/suppliers_screen.dart';
+
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
 
@@ -19,9 +29,9 @@ class _SearchScreenState extends State<SearchScreen> {
     final suppliers =
         store.suppliers.where((s) => '${s.name} ${s.phone}'.toLowerCase().contains(query)).toList();
     final entries =
-        store.entries.where((e) => '${e.itemName} ${e.note}'.toLowerCase().contains(query)).toList();
+        store.entries.where((e) => '${e.itemName} ${e.note} ${store.customerById(e.customerId)?.name ?? ''}'.toLowerCase().contains(query)).toList();
     final purchases =
-        store.purchases.where((p) => p.itemName.toLowerCase().contains(query)).toList();
+        store.purchases.where((p) => '${p.itemName} ${store.supplierById(p.supplierId)?.name ?? ''}'.toLowerCase().contains(query)).toList();
 
     Widget section(String title, List<Widget> children) {
       if (children.isEmpty) return const SizedBox.shrink();
@@ -98,6 +108,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                         leading: const IconBox(icon: Icons.local_shipping_outlined),
                                         title: Text(s.name),
                                         subtitle: Text(s.phone.isEmpty ? tr(context, 'No phone') : ltr(s.phone)),
+                                        onTap: () => showSupplierDialog(context, store, existing: s),
                                       ),
                                     ),
                                   ))
@@ -119,9 +130,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                               ? const Color(0xFFE07A2F)
                                               : AppColors.primary,
                                         ),
-                                        title: Text(e.itemName),
+                                        title: Text([e.itemName, ?store.customerById(e.customerId)?.name].join(' • ')),
                                         subtitle: Text(fmtDateTime(context, e.date)),
                                         trailing: Text(fmtPkr(context, e.totalAmount)),
+                                        onTap: () => showEditEntryDialog(context, store, e),
                                       ),
                                     ),
                                   ))
@@ -130,6 +142,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         section(
                           'Purchases',
                           purchases
+                              .take(20)
                               .map((p) => Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
                                     child: SurfaceCard(
@@ -138,6 +151,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                         title: Text(p.itemName),
                                         subtitle: Text(fmtDateTime(context, p.date)),
                                         trailing: Text(fmtPkr(context, p.totalAmount)),
+                                        onTap: () => showPurchaseDialog(context, store, existing: p),
                                       ),
                                     ),
                                   ))

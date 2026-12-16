@@ -20,15 +20,16 @@ class PurchasesScreen extends StatelessWidget {
     return RecordsPage(
       title: 'Purchases',
       subtitle: 'Track vegetables purchased from suppliers.',
-      action: Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: [
-        OutlinedButton.icon(
+      links: [
+        TextButton.icon(
           key: const Key('openSuppliers'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SuppliersScreen())),
           icon: const Icon(Icons.local_shipping_outlined, size: 18),
           label: const TrText('Suppliers'),
         ),
-        FilledButton.icon(onPressed: () => showPurchaseDialog(context, store), icon: const Icon(Icons.add), label: const TrText('Add')),
-      ]),
+        const SizedBox(width: 8),
+      ],
+      action: FilledButton.icon(onPressed: () => showPurchaseDialog(context, store), icon: const Icon(Icons.add), label: const TrText('Add')),
       child: RecordList<PurchaseRecord>(
         items: store.purchases,
         idOf: (p) => p.id,

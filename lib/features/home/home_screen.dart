@@ -1,5 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../core/services/app_scope.dart';
+import '../../core/services/lang_controller.dart';
+import '../../shared/widgets/voice_sheet.dart';
+import '../expenses/expenses_screen.dart';
+import '../khata/entry_dialogs.dart';
+import '../khata/khata_tab.dart';
+import '../people/people_tab.dart';
+import '../purchases/purchases_screen.dart';
+import '../reports/reports_tab.dart';
+import '../stock/stock_screen.dart';
+import 'dashboard_tab.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -21,8 +34,8 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'addPayment': await showReceivePaymentDialog(context, store, voiceIntent: intent);
       case 'addWaste': await showRecordWasteDialog(context, store, voiceIntent: intent);
       case 'addCustomer': await showAddCustomerDialog(context, store);
-      case 'addExpense': if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExpensesScreen()));
-      case 'addPurchase': if (context.mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PurchasesScreen()));
+      case 'addExpense': await showExpenseDialog(context, store, voiceIntent: intent);
+      case 'addPurchase': await showPurchaseDialog(context, store, voiceIntent: intent);
     }
   }
 
@@ -32,7 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
       0 => DashboardTab(onGo: _go),
       1 => const KhataTab(),
       2 => const PeopleTab(),
-      3 => const StockTab(),
+      3 => const StockScreen(embedded: true),
       4 => const ReportsTab(),
       _ => DashboardTab(onGo: _go),
     };

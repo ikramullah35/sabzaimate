@@ -6,6 +6,9 @@
     <!-- Phone notifications, and restoring them after a restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Voice entry is optional, so phones without these can still install the app. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
     <application
         android:label="SabziMate"
         android:name="${applicationName}"

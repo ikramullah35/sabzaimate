@@ -1,12 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/constants/app_colors.dart';
+import '../../core/services/app_scope.dart';
+import '../../core/services/lang_controller.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/numbers.dart';
+import '../../shared/widgets/records_ui.dart';
+import '../khata/entry_dialogs.dart';
+import 'customer_detail_screen.dart';
+
 class PeopleTab extends StatefulWidget { const PeopleTab({super.key}); @override State<PeopleTab> createState() => _PeopleTabState(); }
 class _PeopleTabState extends State<PeopleTab> {
   String q = '';
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
-    final list = store.customers.where((c) => '${c.name} ${c.phone}'.toLowerCase().contains(q.toLowerCase())).toList();
+    final wanted = asciiDigits(q).trim().toLowerCase();
+    final list = store.customers.where((c) => '${c.name} ${c.phone}'.toLowerCase().contains(wanted)).toList();
     return Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -15,7 +25,7 @@ class _PeopleTabState extends State<PeopleTab> {
           Text(t(context, 'کسٹمر اور ان کا ادھار بیلنس', 'Customers & their khata balances'), style: const TextStyle(color: Color(0xFF6B7A71))),
         ])),
         const SizedBox(width: 8),
-        Flexible(child: FilledButton.icon(onPressed: () => showAddCustomerDialog(context, store), icon: const Icon(Icons.person_add_alt_1_rounded), label: Text(t(context, 'شامل کریں', 'Add')))),
+        EndSlot(child: FilledButton.icon(onPressed: () => showAddCustomerDialog(context, store), icon: const Icon(Icons.person_add_alt_1_rounded), label: Text(t(context, 'شامل کریں', 'Add')))),
       ]),
       const SizedBox(height: 16),
       TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hint: TrLabel('Search by name or phone')), onChanged: (v) => setState(() => q = v)),

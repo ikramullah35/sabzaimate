@@ -1,4 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../core/constants/app_colors.dart';
+import '../../core/services/app_scope.dart';
+import '../../core/services/lang_controller.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/numbers.dart';
+import '../../shared/widgets/form_dialog.dart';
+import '../../shared/widgets/records_ui.dart';
+import '../khata/entry_dialogs.dart';
 
 class CustomerDetailScreen extends StatelessWidget {
   const CustomerDetailScreen({super.key, required this.customerId});
@@ -44,17 +54,7 @@ class CustomerDetailScreen extends StatelessWidget {
         if (entries.isEmpty) const SurfaceCard(child: Padding(padding: EdgeInsets.all(24), child: EmptyState(icon: Icons.menu_book_outlined, title: 'No records yet', subtitle: 'Add a sale or payment for this customer.')))
         else ...entries.map((e) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Dismissible(
-            key: ValueKey(e.id),
-            direction: DismissDirection.endToStart,
-            background: Container(
-              alignment: AlignmentDirectional.centerEnd,
-              padding: const EdgeInsetsDirectional.only(end: 20),
-              decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(20)),
-              child: const Icon(Icons.delete_outline_rounded, color: Colors.red),
-            ),
-            confirmDismiss: (_) => confirmDialog(context, 'Delete entry?', 'This will permanently remove this record.'),
-            onDismissed: (_) => store.deleteEntry(e.id),
+          child: SwipeToDelete(id: e.id, title: 'Delete entry?', body: 'This will permanently remove this record.', onDelete: () => store.deleteEntry(e.id),
             child: SurfaceCard(child: ActivityTile(entry: e, customerName: c.name, onTap: () => showEditEntryDialog(context, store, e))),
           ),
         )),
@@ -63,14 +63,30 @@ class CustomerDetailScreen extends StatelessWidget {
   }
 }
 
+/// Dialling codes for shops that save local numbers such as 0300 1234567.
+const _dialCodes = {'PKR': '92', 'INR': '91', 'BDT': '880', 'AFN': '93', 'AED': '971', 'SAR': '966', 'GBP': '44'};
+
+/// The number in the international form WhatsApp needs.
+String whatsAppNumber(String phone, String currency) {
+  final n = asciiDigits(phone).replaceAll(RegExp('[^0-9+]'), '');
+  if (n.startsWith('+')) return n.replaceAll('+', '');
+  if (n.startsWith('00')) return n.substring(2);
+  final code = _dialCodes[currency] ?? '92';
+  if (n.startsWith('0')) return '$code${n.substring(1)}';
+  return n.startsWith(code) && n.length > 10 ? n : '$code$n';
+}
+
 Future<void> _launchWhatsApp(BuildContext context, String name, String phone, double balance) async {
-  String n = phone.replaceAll(RegExp(r'[\s\-\(\)]'), '');
-  if (n.startsWith('0')) n = '92${n.substring(1)}';
-  if (!n.startsWith('+') && !n.startsWith('92')) n = '92$n';
-  n = n.replaceAll('+', '');
-  final text = Uri.encodeComponent('Assalam o Alaikum $name, aap ka SabziMate mein outstanding balance ${fmtPkr(context, balance)} hai. Meherbani karke payment karen. Shukriya!');
-  final uri = Uri.parse('https://wa.me/$n?text=$text');
-  if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: TrText('Could not open WhatsApp. Check phone number.')));
+  // A payment request only makes sense when something is owed.
+  final text = balance > 0
+      ? 'Assalam o Alaikum $name, aap ka outstanding balance ${fmtPkr(context, balance)} hai. Meherbani karke payment karen. Shukriya!'
+      : 'Assalam o Alaikum $name, ';
+  final number = whatsAppNumber(phone, ProfileScope.currencyOf(context));
+  bool opened = false;
+  try {
+    opened = await launchUrl(Uri.https('wa.me', '/$number', {'text': text}), mode: LaunchMode.externalApplication);
+  } catch (e) {
+    debugPrint('WhatsApp not opened: $e');
   }
+  if (!opened && context.mounted) showNote(context, 'Could not open WhatsApp. Check phone number.');
 }

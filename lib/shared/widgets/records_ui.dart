@@ -136,17 +136,30 @@ class SalesChart extends StatelessWidget {
   }
 }
 
+/// Keeps the action of a heading row at its end, and lets it shrink when the
+/// text is large.
+class EndSlot extends StatelessWidget {
+  const EndSlot({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Flexible(child: Align(alignment: AlignmentDirectional.centerEnd, heightFactor: 1, child: child));
+}
+
 /// Page with a title, a short explanation and one main action.
 class RecordsPage extends StatelessWidget {
-  const RecordsPage({super.key, required this.title, required this.subtitle, required this.child, this.action});
+  const RecordsPage({super.key, required this.title, required this.subtitle, required this.child, this.action, this.links});
   final String title;
   final String subtitle;
   final Widget child;
   final Widget? action;
 
+  /// Related screens, shown in the title bar.
+  final List<Widget>? links;
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: TrText(title)),
+        appBar: AppBar(title: TrText(title), actions: links),
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
@@ -157,7 +170,7 @@ class RecordsPage extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: TrText(subtitle, style: const TextStyle(color: Color(0xFF7A8780)))),
-                    if (action != null) ...[const SizedBox(width: 12), Flexible(child: action!)],
+                    if (action != null) ...[const SizedBox(width: 12), EndSlot(child: action!)],
                   ]),
                   const SizedBox(height: 14),
                   Expanded(child: child),

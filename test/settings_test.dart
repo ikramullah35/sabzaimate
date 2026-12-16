@@ -26,7 +26,18 @@ import 'package:my_app/features/authentication/email_verification_screen.dart';
 import 'package:my_app/features/authentication/login_screen.dart';
 import 'package:my_app/features/authentication/signup_screen.dart';
 import 'package:my_app/features/home/home_screen.dart';
-import 'package:my_app/features/management/management_screens.dart';
+import 'package:my_app/features/expenses/expenses_screen.dart';
+import 'package:my_app/features/khata/khata_tab.dart';
+import 'package:my_app/features/khata/sales_screen.dart';
+import 'package:my_app/features/khata/waste_screen.dart';
+import 'package:my_app/features/people/customer_detail_screen.dart';
+import 'package:my_app/features/people/people_tab.dart';
+import 'package:my_app/features/prices/daily_prices_screen.dart';
+import 'package:my_app/features/purchases/purchases_screen.dart';
+import 'package:my_app/features/purchases/suppliers_screen.dart';
+import 'package:my_app/features/reports/reports_tab.dart';
+import 'package:my_app/features/search/search_screen.dart';
+import 'package:my_app/features/stock/stock_screen.dart';
 import 'package:my_app/features/onboarding/welcome_screen.dart';
 import 'package:my_app/features/settings/data_screen.dart';
 import 'package:my_app/features/settings/personal_profile_screen.dart';
@@ -128,6 +139,7 @@ void main() {
       'reports': (_) => const Scaffold(body: ReportsTab()),
       'customer': (e) => CustomerDetailScreen(customerId: e.khata.customers.isEmpty ? 'none' : e.khata.customers.first.id),
       'purchases': (_) => const PurchasesScreen(),
+      'suppliers': (_) => const SuppliersScreen(),
       'sales': (_) => const SalesScreen(),
       'waste': (_) => const WasteScreen(),
       'expenses': (_) => const ExpensesScreen(),
@@ -421,7 +433,7 @@ void main() {
   });
 
   test('every translated string has Urdu with the same placeholders', () {
-    final literal = RegExp(r'''(?:Tr(?:Text|Label)\(|SettingsHeading\(|\btr\((?:context|ctx),|showNote\(context,|(?:confirmDialog|_confirmRun)\((?:context,)?|_row\(context,|(?:title|subtitle|tooltip|label):)\s*(?:const )?(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")''');
+    final literal = RegExp(r'''(?:Tr(?:Text|Label)\(|SettingsHeading\(|\btr\((?:context|ctx),|showNote\(context,|(?:confirmDialog|_confirmRun)\((?:context,)?|_row\(context,|(?:title|subtitle|tooltip|label|note|body|status|deleteTitle|deleteBody):|\breturn |\? null : )\s*(?:const )?(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")''');
     final missing = <String>{};
     for (final dir in ['lib/features', 'lib/shared']) {
       for (final file in Directory(dir).listSync(recursive: true).whereType<File>()) {

@@ -10,7 +10,6 @@ import '../../core/sync/cloud_records.dart';
 import '../../core/sync/sync_controller.dart';
 import '../../core/sync/sync_engine.dart';
 import '../../core/utils/formatters.dart';
-import '../home/home_screen.dart';
 import 'settings_widgets.dart';
 
 class DataScreen extends StatefulWidget {
@@ -61,12 +60,12 @@ class _DataScreenState extends State<DataScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const TrText('Restore from text'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const TrText('Paste your backup text here. It replaces all current records.'),
           if (SyncScope.maybeOf(context) != null) const TrText(_cloudNote),
           const SizedBox(height: 12),
           TextField(key: const Key('backupText'), controller: ctrl, maxLines: 5, textDirection: TextDirection.ltr),
-        ]),
+        ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const TrText('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: const TrText('Restore')),

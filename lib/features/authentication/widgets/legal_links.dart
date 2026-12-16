@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/services/lang_controller.dart';
+import '../../settings/legal_screen.dart';
 
 /// "By continuing, you agree to our Terms of Service and Privacy Policy."
 class LegalLinks extends StatelessWidget {
@@ -24,63 +25,15 @@ class LegalLinks extends StatelessWidget {
         const TrText(AppStrings.termsPrefix, style: bodyStyle),
         _LegalLink(
           label: AppStrings.termsOfService,
-          onTap: () => _showLegalSheet(
-            context,
-            AppStrings.termsOfService,
-          ),
+          onTap: () => LegalScreen.open(context, privacy: false),
         ),
         const TrText(AppStrings.and, style: bodyStyle),
         _LegalLink(
           label: AppStrings.privacyPolicy,
-          onTap: () => _showLegalSheet(
-            context,
-            AppStrings.privacyPolicy,
-          ),
+          onTap: () => LegalScreen.open(context, privacy: true),
         ),
         const TrText(AppStrings.termsSuffix, style: bodyStyle),
       ],
-    );
-  }
-
-  void _showLegalSheet(BuildContext context, String title) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-      ),
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TrText(
-                  title,
-                  style: Theme.of(sheetContext).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 12),
-                const TrText(
-                  AppStrings.legalNotice,
-                  style: TextStyle(
-                    color: AppColors.mutedText,
-                    fontSize: 14,
-                    height: 1.55,
-                  ),
-                ),
-                const SizedBox(height: 22),
-                FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const TrText(AppStrings.close),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

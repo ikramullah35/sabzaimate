@@ -65,7 +65,8 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
 
     await _voice.listen(
       onResult: (words, isFinal) {
-        if (!mounted) return;
+        // The text was already taken from a status change; do not run it twice.
+        if (!mounted || _state == _VState.processing || _state == _VState.result) return;
         if (!isFinal) {
           setState(() { _state = _VState.partial; _partial = words; });
         } else {
@@ -139,7 +140,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
           borderRadius: BorderRadius.circular(28),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 30, offset: const Offset(0, -4))],
         ),
-        child: Column(
+        child: SingleChildScrollView(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 8),
@@ -154,7 +155,7 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
             _buildActions(),
             const SizedBox(height: 20),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -259,17 +260,16 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     if (!intent.isKnown) {
       en = 'Try: "5 kg potato 100 rupees" or "500 rupees expense"';
     } else {
-      final f = intent.fields;
-      double? number(String key) => (f[key] as num?)?.toDouble();
-      final qty = number('qty');
-      final rate = number('rate');
-      final amount = number('amount') ?? number('total');
+      final qty = intent.number('qty');
+      final rate = intent.number('rate');
+      final amount = intent.number('amount') ?? (qty != null && rate != null ? qty * rate : null);
+      final item = intent.text('item');
       en = [
-        if (f['title'] != null) '${f['title']}',
-        if (f['item'] != null || qty != null) [if (qty != null) fmtQty(qty), f['unit'] ?? '', f['item'] ?? ''].join(' ').trim(),
+        _actionLabel(intent.action),
+        if (intent.text('title').isNotEmpty) intent.text('title'),
+        if (item.isNotEmpty || qty != null) [if (qty != null) '${fmtQty(qty)} ${intent.unit}', item].join(' ').trim(),
         if (rate != null) 'Rate: ${fmtPkr(context, rate)}',
         if (amount != null) 'Amount: ${fmtPkr(context, amount)}',
-        if (f.isEmpty) _actionLabel(intent.action),
       ].join('\n');
     }
     return mode == 'both' ? '$en\n${intent.displayText}' : en;
@@ -335,32 +335,6 @@ class _VoiceSheetState extends State<VoiceSheet> with SingleTickerProviderStateM
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: OutlinedButton.icon(onPressed: _cancel, icon: const Icon(Icons.stop_rounded), label: const TrText('Stop')),
-    );
-  }
-}
-
-/// Compact mic button that opens VoiceSheet and returns a VoiceIntent.
-class VoiceMicButton extends StatelessWidget {
-  const VoiceMicButton({super.key, required this.onIntent, this.tooltip = 'Voice Command'});
-  final void Function(VoiceIntent) onIntent;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tr(context, tooltip),
-      child: Material(
-        color: AppColors.lightGreen,
-        shape: const CircleBorder(),
-        child: InkWell(
-          onTap: () async {
-            final intent = await VoiceSheet.show(context);
-            if (intent != null && intent.isKnown) onIntent(intent);
-          },
-          customBorder: const CircleBorder(),
-          child: const SizedBox(width: 44, height: 44, child: Icon(Icons.mic_rounded, color: AppColors.primary, size: 22)),
-        ),
-      ),
     );
   }
 }

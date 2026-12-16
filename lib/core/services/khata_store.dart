@@ -170,6 +170,17 @@ class KhataStore extends ChangeNotifier {
       ..sort((a,b)=>b.date.compareTo(a.date));
   }
 
+  /// Sales of the last seven days, oldest first, labelled day/month.
+  List<(String, double)> get last7DaysSales {
+    final now = DateTime.now();
+    final totals = <DateTime, double>{for (int i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i): 0};
+    for (final e in _entries.where((e) => e.isSale)) {
+      final day = DateTime(e.date.year, e.date.month, e.date.day);
+      if (totals.containsKey(day)) totals[day] = totals[day]! + e.totalAmount;
+    }
+    return [for (final t in totals.entries) ('${t.key.day}/${t.key.month}', t.value)];
+  }
+
   double get todaySales => todayEntries.where((e) => e.isSale).fold(0.0, (s,e)=>s+e.totalAmount);
   double get todayReceived => todayEntries.fold(0.0, (s,e)=>s+e.paidAmount);
   double get todayUdhar => todayEntries.where((e)=>e.isSale).fold(0.0,(s,e)=>s+e.udharAmount);

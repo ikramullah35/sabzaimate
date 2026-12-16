@@ -191,6 +191,11 @@ void main() {
       expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).enabled, isTrue);
     });
 
+    testWidgets('a setup problem reported as canceled is not silent', (tester) async {
+      await tapGoogle(tester, _FakeGoogle(error: const GoogleSignInException(code: GoogleSignInExceptionCode.canceled, description: '[16] Account reauth failed.')));
+      expect(find.text('Google sign-in failed. Please try again.'), findsOneWidget);
+    });
+
     testWidgets('a failure is shown', (tester) async {
       await tapGoogle(tester, _FakeGoogle(error: const GoogleSignInException(code: GoogleSignInExceptionCode.unknownError)));
       expect(find.text('Google sign-in failed. Please try again.'), findsOneWidget);

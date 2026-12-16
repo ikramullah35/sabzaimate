@@ -285,7 +285,7 @@ class TotalLine extends StatelessWidget {
         decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           const Expanded(child: TrText('Total', style: TextStyle(fontWeight: FontWeight.w600))),
-          Flexible(flex: 2, child: FittedBox(fit: BoxFit.scaleDown, child: Text(fmtPkr(context, amount), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.primary)))),
+          Flexible(flex: 2, child: Align(alignment: AlignmentDirectional.centerEnd, heightFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: Text(fmtPkr(context, amount), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.primary))))),
         ]),
       );
 }

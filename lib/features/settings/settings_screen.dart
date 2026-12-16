@@ -10,9 +10,8 @@ import '../../core/services/lang_controller.dart';
 import '../../core/services/profile_store.dart';
 import '../../core/utils/formatters.dart';
 import '../../shared/widgets/language_button.dart';
-import '../../shared/widgets/photo_box.dart';
-import '../home/home_screen.dart';
 import 'data_screen.dart';
+import 'legal_screen.dart';
 import 'personal_profile_screen.dart';
 import 'settings_widgets.dart';
 import 'shop_profile_screen.dart';
@@ -25,7 +24,12 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _logout(BuildContext context) async {
     final ok = await confirmDialog(context, 'Logout?', 'You will need to login again.');
     if (ok != true) return;
-    await (authService ?? FirebaseEmailAuthService()).signOut();
+    try {
+      await (authService ?? FirebaseEmailAuthService()).signOut();
+    } catch (_) {
+      if (context.mounted) showNote(context, 'Something went wrong. Please try again.');
+      return;
+    }
     if (context.mounted) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.welcome, (r) => false);
   }
 
@@ -95,6 +99,21 @@ class SettingsScreen extends StatelessWidget {
           onTap: () => open(const DataScreen()),
         ),
         const _GeminiKeyTile(),
+      ]),
+      const SettingsHeading('About'),
+      SettingsCard(children: [
+        ListTile(
+          leading: const Icon(Icons.description_outlined),
+          title: const TrText('Terms of Service'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => LegalScreen.open(context, privacy: false),
+        ),
+        ListTile(
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: const TrText('Privacy Policy'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => LegalScreen.open(context, privacy: true),
+        ),
       ]),
       const SizedBox(height: 24),
       FilledButton.icon(
@@ -257,7 +276,7 @@ class _GeminiKeyTileState extends State<_GeminiKeyTile> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           title: const TrText('Gemini AI Key'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
             const TrText('Get a free API key from Google AI Studio:'),
             Text(ltr('aistudio.google.com')),
             const SizedBox(height: 12),
@@ -274,7 +293,9 @@ class _GeminiKeyTileState extends State<_GeminiKeyTile> {
                 ),
               ),
             ),
-          ]),
+            const SizedBox(height: 10),
+            const TrText('The key is stored only on this phone. What you say is then sent to Google Gemini.', style: TextStyle(fontSize: 12, color: Color(0xFF7A8780))),
+          ])),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const TrText('Cancel')),
             if (_key.isNotEmpty)

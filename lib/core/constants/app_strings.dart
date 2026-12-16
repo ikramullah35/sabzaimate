@@ -1,4 +1,4 @@
-﻿/// Single source of truth for every user-facing string in the app.
+/// Single source of truth for every user-facing string in the app.
 abstract final class AppStrings {
   // Brand
   static const String appName = 'SabziMate';
@@ -37,11 +37,4 @@ abstract final class AppStrings {
   static const String loginSubtitle = 'Login to manage your khata.';
   static const String noAccount = "Don't have an account?";
   static const String continueWithGoogleLogin = 'Continue with Google';
-
-  // Generic
-  static const String legalNotice =
-      'This is placeholder legal copy for the SabziMate prototype. Replace it with your final Terms of Service and Privacy Policy before release.';
-  static const String close = 'Close';
-  static const String cancel = 'Cancel';
-  static const String ok = 'OK';
 }

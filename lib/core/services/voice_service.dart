@@ -28,7 +28,6 @@ class VoiceService {
     try {
       _sttAvailable = await _stt.initialize(
         onError: (err) => debugPrint('[VoiceService] STT error: $err'),
-        onStatus: (s) => debugPrint('[VoiceService] STT status: $s'),
         debugLogging: false,
       );
     } catch (e) {
@@ -48,9 +47,9 @@ class VoiceService {
         } else if (ids.any((id) => id.startsWith('ur'))) {
           _localeId = ids.firstWhere((id) => id.startsWith('ur'));
         } else {
-          _localeId = ids.isNotEmpty ? ids.first : 'en-US';
+          // Not simply the first one: that could be any language.
+          _localeId = ids.where((id) => id.startsWith('en')).firstOrNull ?? 'en-US';
         }
-        debugPrint('[VoiceService] Using locale: $_localeId');
       } catch (e) {
         _localeId = 'ur-PK';
         debugPrint('[VoiceService] Locale pick failed: $e');
@@ -99,7 +98,6 @@ class VoiceService {
     if (onStatus != null) {
       _stt.statusListener = (status) {
         onStatus(status);
-        debugPrint('[VoiceService] status: $status');
       };
     }
   }
@@ -125,9 +123,4 @@ class VoiceService {
   }
 
   Future<void> stopSpeaking() async => _tts.stop();
-
-  Future<List<LocaleName>> availableLocales() async {
-    await initialize();
-    return _stt.locales();
-  }
 }

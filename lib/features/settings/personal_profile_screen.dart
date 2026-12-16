@@ -63,6 +63,10 @@ class _PersonalProfileScreenState extends State<PersonalProfileScreen> {
   }
 
   Future<void> _open(_AccountDialog dialog) async {
+    if (_auth.isGoogleOnly) {
+      showNote(context, 'You log in with Google, so manage your email and password in your Google account.');
+      return;
+    }
     final message = await showDialog<String>(context: context, builder: (_) => dialog);
     if (message != null && mounted) showNote(context, message);
   }

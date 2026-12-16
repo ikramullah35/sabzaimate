@@ -29,17 +29,22 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   int _cooldown = 0;
   Timer? _timer;
 
+  /// The link opens in the browser, so check by itself when the user returns.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: () => _checkVerified(quiet: true));
+
   String? get _email => widget.email ?? _auth.currentUser?.email;
 
   @override
   void initState() {
     super.initState();
     _auth = widget.authService ?? FirebaseEmailAuthService();
+    _lifecycle;
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -85,7 +90,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
     }
   }
 
-  Future<void> _checkVerified() async {
+  Future<void> _checkVerified({bool quiet = false}) async {
     if (_checking) return;
     setState(() => _checking = true);
     try {
@@ -94,11 +99,14 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
       if (user != null && user.emailVerified) {
         _showMessage('Email verified successfully. Welcome to SabziMate!');
         Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
-      } else {
+      } else if (user == null) {
+        _showMessage('Your session has expired. Please log in again.', error: true);
+        await _logout();
+      } else if (!quiet) {
         _showMessage('Your email is not verified yet. Please check your inbox.', error: true);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || quiet) return;
       _showMessage(FirebaseEmailAuthService.messageForError(e), error: true);
     } finally {
       if (mounted) setState(() => _checking = false);
@@ -106,7 +114,12 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
   }
 
   Future<void> _logout() async {
-    await _auth.signOut();
+    try {
+      await _auth.signOut();
+    } catch (e) {
+      if (mounted) _showMessage(FirebaseEmailAuthService.messageForError(e), error: true);
+      return;
+    }
     if (!mounted) return;
     // Return to the AuthGate: it must be the bottom route, because LoginScreen
     // pops back to it after a successful login.
@@ -178,7 +191,7 @@ class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
                         label: _checking ? 'Checking...' : "I've Verified My Email",
                         isLoading: _checking,
                         enabled: !_checking && !_resending,
-                        onPressed: _checkVerified,
+                        onPressed: () => _checkVerified(),
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(

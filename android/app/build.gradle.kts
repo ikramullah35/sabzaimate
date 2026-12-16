@@ -26,7 +26,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Registered in Firebase. Changing it also needs a new Firebase Android
+        // app, its SHA-1 fingerprints and a new google-services.json.
         applicationId = "com.example.my_app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
